@@ -12,3 +12,7 @@ medicion/agente/corridas/
 # Config local con credenciales / rutas de la máquina
 .mcp.json
 .claude/settings.local.json
+
+# Carpeta de trabajo local: solo se versiona su README
+workspace/*
+!workspace/README.md

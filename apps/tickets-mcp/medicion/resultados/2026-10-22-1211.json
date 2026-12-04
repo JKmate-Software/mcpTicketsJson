@@ -1,0 +1,131 @@
+{
+  "fecha": "2026-10-22T15:11:59.228Z",
+  "filas": [
+    {
+      "tipo": "contexto",
+      "caso": "contexto #74836",
+      "llamadasV1": 5,
+      "llamadasV2": 1,
+      "caracteresV1": 5427,
+      "caracteresTextoV2": 6866,
+      "caracteresEstructuradoV2": 6708,
+      "reduccionTexto": -26.5,
+      "reduccionEstructurado": -23.6,
+      "erroresV1": 0,
+      "erroresV2": 0
+    },
+    {
+      "tipo": "contexto",
+      "caso": "contexto #74111",
+      "llamadasV1": 5,
+      "llamadasV2": 1,
+      "caracteresV1": 24461,
+      "caracteresTextoV2": 14025,
+      "caracteresEstructuradoV2": 13876,
+      "reduccionTexto": 42.7,
+      "reduccionEstructurado": 43.3,
+      "erroresV1": 0,
+      "erroresV2": 0
+    },
+    {
+      "tipo": "contexto",
+      "caso": "contexto #74703",
+      "llamadasV1": 5,
+      "llamadasV2": 1,
+      "caracteresV1": 4547,
+      "caracteresTextoV2": 17053,
+      "caracteresEstructuradoV2": 16874,
+      "reduccionTexto": -275,
+      "reduccionEstructurado": -271.1,
+      "erroresV1": 0,
+      "erroresV2": 0
+    },
+    {
+      "tipo": "contexto",
+      "caso": "contexto #74619",
+      "llamadasV1": 5,
+      "llamadasV2": 1,
+      "caracteresV1": 15974,
+      "caracteresTextoV2": 6680,
+      "caracteresEstructuradoV2": 6518,
+      "reduccionTexto": 58.2,
+      "reduccionEstructurado": 59.2,
+      "erroresV1": 0,
+      "erroresV2": 0
+    },
+    {
+      "tipo": "listado",
+      "caso": "mis tickets agendados",
+      "llamadasV1": 1,
+      "llamadasV2": 1,
+      "caracteresV1": 4069,
+      "caracteresTextoV2": 3571,
+      "caracteresEstructuradoV2": 3136,
+      "reduccionTexto": 12.2,
+      "reduccionEstructurado": 22.9,
+      "erroresV1": 0,
+      "erroresV2": 0
+    },
+    {
+      "tipo": "listado",
+      "caso": "mis tickets de prioridad CRITICA",
+      "llamadasV1": 1,
+      "llamadasV2": 1,
+      "caracteresV1": 577,
+      "caracteresTextoV2": 576,
+      "caracteresEstructuradoV2": 500,
+      "reduccionTexto": 0.2,
+      "reduccionEstructurado": 13.3,
+      "erroresV1": 0,
+      "erroresV2": 0
+    },
+    {
+      "tipo": "listado",
+      "caso": "mis tareas pendientes",
+      "llamadasV1": 1,
+      "llamadasV2": 1,
+      "caracteresV1": 95518,
+      "caracteresTextoV2": 9301,
+      "caracteresEstructuradoV2": 7484,
+      "reduccionTexto": 90.3,
+      "reduccionEstructurado": 92.2,
+      "erroresV1": 0,
+      "erroresV2": 0
+    }
+  ],
+  "totales": {
+    "llamadasV1": 23,
+    "llamadasV2": 7,
+    "caracteresV1": 150573,
+    "caracteresTextoV2": 58072,
+    "caracteresEstructuradoV2": 55096,
+    "reduccionTexto": 61.4,
+    "reduccionEstructurado": 63.4,
+    "erroresV1": 0,
+    "erroresV2": 0
+  },
+  "totalesPorTipo": {
+    "contexto": {
+      "llamadasV1": 20,
+      "llamadasV2": 4,
+      "caracteresV1": 50409,
+      "caracteresTextoV2": 44624,
+      "caracteresEstructuradoV2": 43976,
+      "reduccionTexto": 11.5,
+      "reduccionEstructurado": 12.8,
+      "erroresV1": 0,
+      "erroresV2": 0
+    },
+    "listado": {
+      "llamadasV1": 3,
+      "llamadasV2": 3,
+      "caracteresV1": 100164,
+      "caracteresTextoV2": 13448,
+      "caracteresEstructuradoV2": 11120,
+      "reduccionTexto": 86.6,
+      "reduccionEstructurado": 88.9,
+      "erroresV1": 0,
+      "erroresV2": 0
+    }
+  }
+}

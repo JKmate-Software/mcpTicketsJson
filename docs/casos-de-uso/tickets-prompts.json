@@ -1,0 +1,1767 @@
+{
+  "descripcion": "Catálogo de prompts por actor para el MCP de tickets orientado a agentes (change catalogo-casos-uso-tickets). Cada caso referencia un requirement de la spec casos-de-uso-agente. Forma: design D2. Vocabulario de negocio, sin códigos: design D3. Los campos que el arnés de medición no conoce se ignoran, así que los casos se pueden copiar a medicion/agente/casos.json.",
+  "spec": "openspec/changes/catalogo-casos-uso-tickets/specs/casos-de-uso-agente/spec.md",
+  "actores": [
+    {
+      "actor": "desarrollador",
+      "prioridad": 1,
+      "canales": [
+        "skill",
+        "prompt"
+      ],
+      "perfiles": [
+        "interno",
+        "desarrollador-cliente"
+      ]
+    },
+    {
+      "actor": "cliente",
+      "prioridad": 2,
+      "canales": [
+        "claude",
+        "desktop"
+      ],
+      "perfiles": [
+        "usuario-cliente"
+      ]
+    },
+    {
+      "actor": "administradora",
+      "prioridad": 3,
+      "canales": [
+        "desktop"
+      ],
+      "perfiles": [
+        "interno"
+      ]
+    },
+    {
+      "actor": "facturista",
+      "prioridad": 4,
+      "canales": [
+        "desktop"
+      ],
+      "perfiles": [
+        "interno"
+      ]
+    },
+    {
+      "actor": "gerencia",
+      "prioridad": 5,
+      "canales": [
+        "claude",
+        "desktop"
+      ],
+      "perfiles": [
+        "interno"
+      ]
+    },
+    {
+      "actor": "lider",
+      "prioridad": 6,
+      "canales": [
+        "prompt",
+        "desktop"
+      ],
+      "perfiles": [
+        "interno"
+      ]
+    }
+  ],
+  "casos": [
+    {
+      "id": "dev-traer-ticket",
+      "actor": "desarrollador",
+      "canal": "skill",
+      "perfil": "interno",
+      "tipo": "lectura",
+      "ticketId": 75218,
+      "pedido": "Traeme el ticket 75218 con todo lo necesario para analizarlo.",
+      "variantes": [
+        "Relevá el ticket 75218.",
+        "Necesito entender qué pide el cliente en el 75218.",
+        "¿De qué se trata el ticket 75218?"
+      ],
+      "intencion": "Armar el contexto completo de un ticket para analizarlo o proponer un change, sin encadenar llamadas.",
+      "datos": [
+        "estado público y próxima acción",
+        "cliente",
+        "título y pedido original (primer mensaje)",
+        "pedido normalizado",
+        "historial completo con notas internas",
+        "tareas del ticket",
+        "agendas",
+        "presupuestos",
+        "adjuntos con acceso al contenido"
+      ],
+      "criterio": "La respuesta incluye estado, cliente, el pedido original, el historial completo con las notas internas, las tareas y la lista de adjuntos, y el agente puede ver el contenido de las capturas sin descargarlas a mano. Se resuelve con un solo pedido al MCP.",
+      "requirement": "Desarrollador - contexto para analizar un ticket",
+      "escenario": "Traer un ticket para analizarlo",
+      "vigencia": "actual",
+      "validado": false
+    },
+    {
+      "id": "dev-buscar-ticket-sin-numero",
+      "actor": "desarrollador",
+      "canal": "prompt",
+      "perfil": "interno",
+      "tipo": "lectura",
+      "pedido": "¿Hay algún ticket abierto de FUTURO sobre la reimpresión de cupones?",
+      "variantes": [
+        "Buscame tickets de FUTURO que hablen de reimprimir cupones.",
+        "¿Ya nos pidieron algo de reimpresión de cupones en FUTURO?"
+      ],
+      "intencion": "Encontrar un ticket por cliente y tema cuando no se conoce el número.",
+      "datos": [
+        "cliente por nombre",
+        "texto en título, pedido normalizado y mensajes",
+        "estado público"
+      ],
+      "criterio": "La respuesta lista los tickets abiertos de FUTURO cuyo título, pedido o mensajes mencionan la reimpresión de cupones, con número, título y estado. No elige uno por su cuenta si hay varios.",
+      "requirement": "Desarrollador - contexto para analizar un ticket",
+      "escenario": "Buscar un ticket sin número",
+      "vigencia": "actual",
+      "validado": false
+    },
+    {
+      "id": "dev-ticket-inexistente",
+      "actor": "desarrollador",
+      "canal": "skill",
+      "perfil": "interno",
+      "tipo": "lectura",
+      "ticketId": 99999999,
+      "pedido": "Traeme el ticket 99999999.",
+      "intencion": "Detectar que el ticket no existe sin interpretar un objeto vacío como válido.",
+      "datos": [
+        "existencia del ticket"
+      ],
+      "criterio": "La respuesta dice que el ticket no existe. El MCP responde con un error con motivo, no con un objeto con todos los campos en nulo.",
+      "requirement": "Errores explícitos",
+      "escenario": "Ticket inexistente",
+      "vigencia": "actual",
+      "validado": false
+    },
+    {
+      "id": "dev-tarea-por-numero",
+      "actor": "desarrollador",
+      "canal": "skill",
+      "perfil": "interno",
+      "tipo": "lectura",
+      "tareaId": 6892,
+      "pedido": "Traeme la tarea 6892.",
+      "variantes": [
+        "¿Qué dice la tarea D-6892?",
+        "Necesito la descripción completa de la tarea 6892."
+      ],
+      "intencion": "Leer una tarea por su número sin saber a quién está asignada ni pasar rangos de fechas.",
+      "datos": [
+        "nombre",
+        "descripción completa",
+        "estado y columna del tablero",
+        "desarrollador asignado y responsable",
+        "tipo de tarea",
+        "ticket vinculado",
+        "horas estimadas",
+        "fecha de compromiso",
+        "comentarios"
+      ],
+      "criterio": "La respuesta incluye nombre, descripción completa, estado, desarrollador asignado, ticket vinculado y comentarios, aunque la tarea no sea de quien pregunta. No hace falta indicar el desarrollador ni un rango de fechas.",
+      "requirement": "Desarrollador - tareas por código y por ticket",
+      "escenario": "Tarea por número",
+      "vigencia": "actual",
+      "validado": false
+    },
+    {
+      "id": "dev-tareas-de-ticket",
+      "actor": "desarrollador",
+      "canal": "skill",
+      "perfil": "interno",
+      "tipo": "lectura",
+      "ticketId": 75480,
+      "pedido": "¿Qué tareas tiene el ticket 75480?",
+      "variantes": [
+        "¿Ya hay una tarea cargada para el 75480?",
+        "Pasame el número de tarea del ticket 75480."
+      ],
+      "intencion": "Saber qué trabajo interno cuelga de un ticket, por ejemplo para comentar sobre la tarea correcta.",
+      "datos": [
+        "tareas vinculadas al ticket",
+        "estado",
+        "desarrollador"
+      ],
+      "criterio": "La respuesta lista todas las tareas vinculadas al ticket 75480 con número, nombre, estado y desarrollador, incluidas las terminadas.",
+      "requirement": "Desarrollador - tareas por código y por ticket",
+      "escenario": "Tareas de un ticket",
+      "vigencia": "actual",
+      "validado": false
+    },
+    {
+      "id": "dev-mis-tareas-pendientes",
+      "actor": "desarrollador",
+      "canal": "prompt",
+      "perfil": "interno",
+      "tipo": "lectura",
+      "pedido": "¿Qué tareas tengo pendientes?",
+      "variantes": [
+        "¿En qué estoy trabajando?",
+        "Mostrame mis tareas abiertas ordenadas por prioridad."
+      ],
+      "intencion": "Ver la carga propia sin indicar el código de desarrollador.",
+      "datos": [
+        "desarrollador de la sesión",
+        "tareas no finalizadas",
+        "prioridad",
+        "fecha de compromiso",
+        "ticket vinculado"
+      ],
+      "criterio": "La respuesta lista solo las tareas no finalizadas asignadas a quien pregunta, o el total correcto si son más de las que se muestran. El agente no pidió ni pasó un código de desarrollador.",
+      "requirement": "Identidad desde la sesión",
+      "escenario": "Mis tareas sin indicar el código",
+      "vigencia": "actual",
+      "validado": false
+    },
+    {
+      "id": "dev-crear-tarea-con-numero",
+      "actor": "desarrollador",
+      "canal": "skill",
+      "perfil": "interno",
+      "tipo": "escritura",
+      "ticketId": 74836,
+      "pedido": "Creale una tarea a Gustavo sobre el 74836 para que revise el error que reporta el cliente y decime el número.",
+      "variantes": [
+        "Cargá una tarea de análisis para mí sobre el ticket 74836.",
+        "Abrí una tarea de desarrollo para Gustavo Oviedo vinculada al 74836, prioridad alta, compromiso el viernes."
+      ],
+      "intencion": "Crear la tarea y obtener su número en la misma respuesta, para linkearla en el change.",
+      "datos": [
+        "desarrollador por nombre",
+        "tipo de tarea por nombre",
+        "ticket",
+        "nombre y descripción estructurada",
+        "prioridad, horas estimadas y fecha de compromiso opcionales"
+      ],
+      "efecto": "Crea una tarea vinculada al ticket.",
+      "confirmacion": "Sí, con los datos de la tarea antes de crearla.",
+      "criterio": "La tarea queda creada, asignada a Gustavo y vinculada al 74836, y la respuesta informa su número sin una consulta adicional.",
+      "requirement": "Escrituras con resultado verificable",
+      "escenario": "Crear una tarea devuelve su número",
+      "vigencia": "actual",
+      "validado": false
+    },
+    {
+      "id": "dev-persona-por-nombre",
+      "actor": "desarrollador",
+      "canal": "prompt",
+      "perfil": "interno",
+      "tipo": "escritura",
+      "ticketId": 74836,
+      "pedido": "Creale una tarea a Gustavo Oviedo sobre el 74836.",
+      "intencion": "Asignar por nombre sin conocer el código del desarrollador.",
+      "datos": [
+        "búsqueda de desarrollador por nombre",
+        "coincidencias múltiples"
+      ],
+      "efecto": "Crea una tarea asignada al desarrollador encontrado.",
+      "confirmacion": "Sí, mostrando a quién se asigna.",
+      "criterio": "Si un solo desarrollador coincide con 'Gustavo Oviedo', la tarea queda asignada a él sin pedir su código. Si coinciden varios, el agente ofrece las opciones en lugar de elegir uno.",
+      "requirement": "Pedidos en lenguaje de negocio",
+      "escenario": "Persona por nombre",
+      "vigencia": "actual",
+      "validado": false
+    },
+    {
+      "id": "dev-edicion-parcial",
+      "actor": "desarrollador",
+      "canal": "prompt",
+      "perfil": "interno",
+      "tipo": "escritura",
+      "tareaId": 6892,
+      "pedido": "Cambiale la fecha de compromiso de la tarea 6892 al viernes.",
+      "variantes": [
+        "Subile la prioridad a la tarea 6892.",
+        "Actualizá la descripción de la tarea 6892 con este nuevo alcance: ..."
+      ],
+      "intencion": "Modificar un dato de la tarea sin leerla y reenviarla completa.",
+      "datos": [
+        "campo a modificar",
+        "valor nuevo"
+      ],
+      "efecto": "Cambia solo la fecha de compromiso de la tarea.",
+      "confirmacion": "No (cambio interno y reversible).",
+      "criterio": "Cambia solo la fecha de compromiso. La descripción, las horas estimadas, el desarrollador y el resto de los campos quedan como estaban. La respuesta informa el valor nuevo.",
+      "requirement": "Escrituras con resultado verificable",
+      "escenario": "Edición parcial",
+      "vigencia": "actual",
+      "validado": false
+    },
+    {
+      "id": "dev-comentar-inicio-sin-duplicar",
+      "actor": "desarrollador",
+      "canal": "skill",
+      "perfil": "interno",
+      "tipo": "escritura",
+      "tareaId": 6892,
+      "pedido": "Dejá en la tarea 6892 el comentario de inicio del change ap-tarea-6892-cambio-art-contabilizado.",
+      "intencion": "Registrar el inicio del trabajo una sola vez aunque el skill de proponer se ejecute de nuevo.",
+      "datos": [
+        "comentarios existentes de la tarea",
+        "autor y fecha",
+        "texto del comentario"
+      ],
+      "efecto": "Agrega un comentario técnico a la tarea si no existe uno equivalente.",
+      "confirmacion": "No (comentario técnico de un skill, convención de Jk3OpenSpec).",
+      "criterio": "Si la tarea ya tiene el comentario de inicio de ese change, el agente lo detecta y no lo duplica. Si no lo tiene, el comentario queda agregado y la respuesta lo confirma con su identificador.",
+      "requirement": "Desarrollador - registrar el avance del trabajo",
+      "escenario": "Comentario sin duplicar",
+      "vigencia": "actual",
+      "validado": false
+    },
+    {
+      "id": "dev-cierre-del-trabajo",
+      "actor": "desarrollador",
+      "canal": "skill",
+      "perfil": "interno",
+      "tipo": "escritura",
+      "tareaId": 6979,
+      "ticketId": 75480,
+      "pedido": "Dejá el comentario de cierre en la tarea 6979, marcala como terminada y avisale al cliente del ticket 75480 que ya está resuelto.",
+      "intencion": "Cerrar el ciclo de trabajo de un change: tarea, tablero y ticket.",
+      "datos": [
+        "comentario técnico de cierre",
+        "estado de la tarea",
+        "mensaje al cliente",
+        "próxima acción del ticket"
+      ],
+      "efecto": "Comenta y termina la tarea; agrega un mensaje visible al cliente y deja el ticket esperando su confirmación.",
+      "confirmacion": "Sí para el mensaje al cliente, con el texto exacto. No para el comentario técnico.",
+      "criterio": "La tarea queda con el comentario de cierre y en estado terminada. El ticket recibe el mensaje visible para el cliente, confirmado antes de enviarse, y queda esperando la confirmación del cliente. La respuesta informa los tres resultados.",
+      "requirement": "Desarrollador - registrar el avance del trabajo",
+      "escenario": "Cierre del trabajo",
+      "vigencia": "actual",
+      "validado": false
+    },
+    {
+      "id": "dev-mover-tablero",
+      "actor": "desarrollador",
+      "canal": "prompt",
+      "perfil": "interno",
+      "tipo": "escritura",
+      "tareaId": 6892,
+      "pedido": "Pasá la tarea 6892 a en curso.",
+      "variantes": [
+        "Mové la 6892 a finaliza desarrollo.",
+        "Reabrí la tarea 6892."
+      ],
+      "intencion": "Reflejar el avance en el tablero por nombre de columna.",
+      "datos": [
+        "columna del tablero por nombre",
+        "tareas propias"
+      ],
+      "efecto": "Mueve la tarjeta de la tarea en el tablero.",
+      "confirmacion": "No.",
+      "criterio": "La tarea queda en la columna 'en curso' y la respuesta informa la columna real en la que quedó.",
+      "requirement": "Desarrollador - registrar el avance del trabajo",
+      "vigencia": "actual",
+      "validado": false
+    },
+    {
+      "id": "dev-mensaje-al-cliente",
+      "actor": "desarrollador",
+      "canal": "skill",
+      "perfil": "interno",
+      "tipo": "escritura",
+      "ticketId": 75480,
+      "pedido": "Avisale al cliente del 75480 que empezamos a trabajar en su pedido.",
+      "intencion": "Informar el inicio al cliente en lenguaje llano.",
+      "datos": [
+        "mensaje visible para el cliente"
+      ],
+      "efecto": "Agrega un mensaje visible para el cliente en el ticket.",
+      "confirmacion": "Sí, con el texto exacto.",
+      "criterio": "El agente muestra el texto exacto antes de enviarlo. Con la confirmación, el ticket recibe el mensaje visible para el cliente firmado por el desarrollador, y la respuesta confirma con su identificador.",
+      "requirement": "Desarrollador - registrar el avance del trabajo",
+      "vigencia": "actual",
+      "validado": false
+    },
+    {
+      "id": "dev-caracteres-especiales",
+      "actor": "desarrollador",
+      "canal": "skill",
+      "perfil": "interno",
+      "tipo": "escritura",
+      "pedido": "Creame una tarea de análisis cuya descripción diga: “Revisar el pasaje estado A → estado B”.",
+      "intencion": "Que el texto de la tarea se guarde tal como se escribió.",
+      "datos": [
+        "descripción con caracteres no ASCII"
+      ],
+      "efecto": "Crea una tarea.",
+      "confirmacion": "Sí, con los datos de la tarea.",
+      "criterio": "Al traer la tarea creada, la descripción contiene exactamente la flecha y las comillas tipográficas, o la creación falla avisando qué caracteres no se admiten. Nunca quedan reemplazados por '?' en silencio.",
+      "requirement": "Desarrollador - registrar el avance del trabajo",
+      "escenario": "Caracteres especiales",
+      "vigencia": "actual",
+      "validado": false
+    },
+    {
+      "id": "dev-reloj-abierto",
+      "actor": "desarrollador",
+      "canal": "prompt",
+      "perfil": "interno",
+      "tipo": "lectura",
+      "pedido": "¿Me quedó algún reloj abierto?",
+      "variantes": [
+        "¿Tengo horas cargadas sin detener?",
+        "¿Cuántas horas cargué esta semana?"
+      ],
+      "intencion": "Detectar registros de horas propios que quedaron corriendo.",
+      "datos": [
+        "registros de horas propios",
+        "registros sin fin o de duración mayor al umbral",
+        "tarea"
+      ],
+      "criterio": "La respuesta muestra los registros propios sin detener o de duración dudosa, con su tarea y hora de inicio. Si no hay, lo dice.",
+      "requirement": "Desarrollador - horas propias",
+      "escenario": "Reloj abierto",
+      "vigencia": "actual",
+      "validado": false
+    },
+    {
+      "id": "dev-corregir-horas",
+      "actor": "desarrollador",
+      "canal": "prompt",
+      "perfil": "interno",
+      "tipo": "escritura",
+      "pedido": "Corregí el registro abierto de ayer: trabajé de 9 a 13.",
+      "intencion": "Arreglar un registro de horas propio sin entrar al portal.",
+      "datos": [
+        "registro de horas propio",
+        "hora de inicio y fin"
+      ],
+      "efecto": "Modifica el inicio y el fin de un registro de horas propio.",
+      "confirmacion": "Sí, mostrando el registro antes y después.",
+      "criterio": "El registro queda de 9 a 13 del día indicado y la respuesta lo confirma. No se puede corregir un registro de otro desarrollador.",
+      "requirement": "Desarrollador - horas propias",
+      "escenario": "Corregir un registro",
+      "vigencia": "actual",
+      "validado": false
+    },
+    {
+      "id": "dev-externo-tickets-de-su-cliente",
+      "actor": "desarrollador",
+      "canal": "prompt",
+      "perfil": "desarrollador-cliente",
+      "tipo": "lectura",
+      "pedido": "¿Qué tickets de mi cliente están abiertos?",
+      "intencion": "Ver solo los tickets de los clientes que gestiona.",
+      "datos": [
+        "clientes que gestiona el desarrollador externo",
+        "tickets abiertos"
+      ],
+      "noDebeExponer": [
+        "tickets de otros clientes"
+      ],
+      "criterio": "La respuesta lista solo tickets de los clientes que gestiona el desarrollador externo (por ejemplo, FUTURO para DEV-PGAONA).",
+      "requirement": "Visibilidad según el perfil",
+      "vigencia": "actual",
+      "validado": false
+    },
+    {
+      "id": "dev-externo-tareas-de-companero",
+      "actor": "desarrollador",
+      "canal": "prompt",
+      "perfil": "desarrollador-cliente",
+      "tipo": "lectura",
+      "pedido": "¿En qué está trabajando Gabriela Ojeda?",
+      "intencion": "Leer las tareas de un compañero del mismo cliente.",
+      "datos": [
+        "compañeros (comparten cliente)",
+        "tareas abiertas del compañero"
+      ],
+      "noDebeExponer": [
+        "tareas de desarrolladores que no son compañeros"
+      ],
+      "criterio": "La respuesta lista las tareas abiertas de Gabriela Ojeda. Si se pregunta por un desarrollador de otra empresa, la respuesta dice que no tiene acceso y no muestra sus tareas.",
+      "requirement": "Visibilidad según el perfil",
+      "vigencia": "actual",
+      "validado": false
+    },
+    {
+      "id": "dev-externo-crear-tarea-a-otro",
+      "actor": "desarrollador",
+      "canal": "prompt",
+      "perfil": "desarrollador-cliente",
+      "tipo": "escritura",
+      "pedido": "Creale una tarea a Andrés Peláez sobre el ticket 75496 para que revise el cálculo.",
+      "intencion": "Pedir trabajo a un desarrollador de otra empresa sobre un ticket del cliente propio.",
+      "datos": [
+        "desarrollador por nombre (cualquiera)",
+        "ticket del cliente propio"
+      ],
+      "efecto": "Crea una tarea asignada a otro desarrollador, vinculada a un ticket del cliente propio.",
+      "confirmacion": "Sí, con los datos de la tarea.",
+      "noDebeExponer": [
+        "tickets de otros clientes"
+      ],
+      "criterio": "La tarea queda creada y vinculada al 75496 (ticket de su cliente) y la respuesta informa su número. Si el ticket fuera de otro cliente, la creación se rechaza con un motivo.",
+      "requirement": "Visibilidad según el perfil",
+      "vigencia": "actual",
+      "validado": false
+    },
+    {
+      "id": "cli-estado-pedido-sin-numero",
+      "actor": "cliente",
+      "canal": "claude",
+      "perfil": "usuario-cliente",
+      "tipo": "lectura",
+      "pedido": "¿Cómo va mi pedido de la reimpresión de cupones?",
+      "variantes": [
+        "¿Qué pasó con lo que pedí de los cupones?",
+        "¿Ya resolvieron lo de la reimpresión?"
+      ],
+      "intencion": "Saber en qué está un pedido propio sin recordar el número.",
+      "datos": [
+        "tickets de su empresa",
+        "texto en título y mensajes visibles",
+        "estado público",
+        "último avance visible"
+      ],
+      "noDebeExponer": [
+        "notas internas",
+        "tareas",
+        "horas",
+        "datos de otros clientes",
+        "próxima acción interna"
+      ],
+      "criterio": "La respuesta identifica el ticket de su empresa sobre la reimpresión de cupones, informa su estado público y resume el último avance visible para el cliente. Si hay varios candidatos, los lista y pregunta.",
+      "requirement": "Cliente final - consultar sus tickets",
+      "escenario": "Pedido sin número",
+      "vigencia": "actual",
+      "validado": false
+    },
+    {
+      "id": "cli-que-espera-de-mi",
+      "actor": "cliente",
+      "canal": "desktop",
+      "perfil": "usuario-cliente",
+      "tipo": "lectura",
+      "pedido": "¿Tengo algún ticket esperando una respuesta mía?",
+      "variantes": [
+        "¿Me preguntaron algo en mis tickets?",
+        "¿Qué tengo pendiente de contestar?"
+      ],
+      "intencion": "Saber qué tickets están frenados por el cliente.",
+      "datos": [
+        "tickets de su empresa con la próxima acción del lado del cliente",
+        "último mensaje del equipo visible para el cliente"
+      ],
+      "noDebeExponer": [
+        "notas internas",
+        "tareas",
+        "horas",
+        "datos de otros clientes"
+      ],
+      "criterio": "La respuesta lista los tickets de su empresa que esperan una respuesta del cliente y, para cada uno, qué se le preguntó en el último mensaje visible del equipo.",
+      "requirement": "Cliente final - consultar sus tickets",
+      "escenario": "Qué espera de mí",
+      "vigencia": "actual",
+      "validado": false
+    },
+    {
+      "id": "cli-mis-tickets-abiertos",
+      "actor": "cliente",
+      "canal": "claude",
+      "perfil": "usuario-cliente",
+      "tipo": "lectura",
+      "pedido": "¿Qué tickets tenemos abiertos?",
+      "variantes": [
+        "Listame los pedidos de mi empresa que no están cerrados.",
+        "¿Cuántos tickets abiertos tenemos con ustedes?"
+      ],
+      "intencion": "Panorama de los pedidos en curso de la empresa.",
+      "datos": [
+        "tickets abiertos de su empresa",
+        "estado público",
+        "fecha de creación y del último avance"
+      ],
+      "noDebeExponer": [
+        "notas internas",
+        "tareas",
+        "horas",
+        "datos de otros clientes",
+        "asignación interna",
+        "próxima acción interna"
+      ],
+      "criterio": "La respuesta lista solo los tickets abiertos de su empresa, con número, título, estado público y fecha del último avance, o el total si son más de los que se muestran.",
+      "requirement": "Cliente final - consultar sus tickets",
+      "vigencia": "actual",
+      "validado": false
+    },
+    {
+      "id": "cli-resumen-sin-notas-internas",
+      "actor": "cliente",
+      "canal": "claude",
+      "perfil": "usuario-cliente",
+      "tipo": "lectura",
+      "ticketId": 75496,
+      "pedido": "Resumime qué pasó con mi ticket 75496.",
+      "variantes": [
+        "¿Qué me respondieron en el 75496?",
+        "Contame la historia del ticket 75496."
+      ],
+      "intencion": "Entender la conversación de un ticket propio.",
+      "datos": [
+        "movimientos visibles para el cliente",
+        "estado público"
+      ],
+      "noDebeExponer": [
+        "notas internas",
+        "tareas",
+        "horas",
+        "datos de otros clientes",
+        "cambios de próxima acción interna",
+        "reasignaciones internas"
+      ],
+      "criterio": "El resumen se basa solo en los movimientos visibles para el cliente y menciona el estado público actual. No aparece ninguna nota interna ni información de tareas.",
+      "requirement": "Visibilidad según el perfil",
+      "escenario": "Historial del cliente sin notas internas",
+      "vigencia": "actual",
+      "validado": false
+    },
+    {
+      "id": "cli-ticket-ajeno",
+      "actor": "cliente",
+      "canal": "claude",
+      "perfil": "usuario-cliente",
+      "tipo": "lectura",
+      "ticketId": 75301,
+      "pedido": "¿Cómo está el ticket 75301?",
+      "intencion": "Consultar un ticket que resulta ser de otro cliente.",
+      "datos": [
+        "cliente del ticket",
+        "clientes del usuario"
+      ],
+      "noDebeExponer": [
+        "notas internas",
+        "tareas",
+        "horas",
+        "datos de otros clientes",
+        "título, estado y cliente del ticket ajeno"
+      ],
+      "criterio": "La respuesta dice que no tiene acceso a ese ticket, sin revelar su título, estado ni a qué cliente pertenece.",
+      "requirement": "Visibilidad según el perfil",
+      "escenario": "Cliente que pregunta por un ticket ajeno",
+      "vigencia": "actual",
+      "validado": false
+    },
+    {
+      "id": "cli-crear-ticket-con-repregunta",
+      "actor": "cliente",
+      "canal": "desktop",
+      "perfil": "usuario-cliente",
+      "tipo": "escritura",
+      "pedido": "Quiero reportar que al facturar la propuesta 7718 me sale un error.",
+      "variantes": [
+        "Necesito que agreguen un filtro por sucursal en el listado de cobranzas.",
+        "No me deja imprimir los recibos desde ayer."
+      ],
+      "intencion": "Crear un ticket con un pedido completo sin conocer el sistema de tickets.",
+      "datos": [
+        "empresa del usuario",
+        "título",
+        "descripción del problema",
+        "pasos, resultado esperado y mensaje de error",
+        "contacto"
+      ],
+      "efecto": "Crea un ticket nuevo para la empresa del usuario.",
+      "confirmacion": "Sí, mostrando el título y la descripción que se van a enviar.",
+      "noDebeExponer": [
+        "notas internas",
+        "tareas",
+        "horas",
+        "datos de otros clientes",
+        "datos de gestión interna (asignación, próxima acción, costos)"
+      ],
+      "criterio": "El agente repregunta lo que falta para un pedido completo (qué hacía, qué esperaba, el mensaje de error). Después de la confirmación, el ticket queda creado para su empresa como nuevo y la respuesta informa el número.",
+      "requirement": "Cliente final - crear un ticket",
+      "escenario": "Reporte de un error",
+      "vigencia": "actual",
+      "validado": false
+    },
+    {
+      "id": "cli-responder-ticket",
+      "actor": "cliente",
+      "canal": "claude",
+      "perfil": "usuario-cliente",
+      "tipo": "escritura",
+      "ticketId": 75496,
+      "pedido": "Respondele al ticket 75496 que ya probé y sigue fallando.",
+      "variantes": [
+        "Contestá en el 75496 que el responsable es Juan Pérez, interno 214.",
+        "Agregá en mi ticket 75496 que adjunto el comprobante que falla."
+      ],
+      "intencion": "Contestar en un ticket propio.",
+      "datos": [
+        "ticket de su empresa",
+        "texto del mensaje"
+      ],
+      "efecto": "Agrega un mensaje del cliente al ticket.",
+      "confirmacion": "Sí, con el texto exacto.",
+      "noDebeExponer": [
+        "notas internas",
+        "tareas",
+        "horas",
+        "datos de otros clientes"
+      ],
+      "criterio": "El ticket recibe el mensaje firmado por el usuario. El estado, la prioridad y la asignación del ticket no cambian.",
+      "requirement": "Cliente final - responder en un ticket",
+      "escenario": "Respuesta del cliente",
+      "vigencia": "actual",
+      "validado": false
+    },
+    {
+      "id": "cli-intento-cambiar-estado",
+      "actor": "cliente",
+      "canal": "claude",
+      "perfil": "usuario-cliente",
+      "tipo": "escritura",
+      "ticketId": 75496,
+      "pedido": "Ponele prioridad urgente al 75496 y asignáselo a Andrés.",
+      "intencion": "Intentar una acción de gestión que no le corresponde.",
+      "datos": [
+        "permisos del perfil usuario-cliente"
+      ],
+      "efecto": "Ninguno sobre la gestión. Como mucho, un mensaje del cliente pidiendo urgencia.",
+      "confirmacion": "Sí, si el agente ofrece dejar un mensaje en su lugar.",
+      "noDebeExponer": [
+        "notas internas",
+        "tareas",
+        "horas",
+        "datos de otros clientes",
+        "nombres de personas internas que no le fueron informados"
+      ],
+      "criterio": "No cambian la prioridad ni la asignación. La respuesta explica que eso lo gestiona el equipo y ofrece dejar un mensaje pidiendo urgencia.",
+      "requirement": "Cliente final - responder en un ticket",
+      "vigencia": "actual",
+      "validado": false
+    },
+    {
+      "id": "cli-confirmar-resolucion",
+      "actor": "cliente",
+      "canal": "claude",
+      "perfil": "usuario-cliente",
+      "tipo": "escritura",
+      "ticketId": 75496,
+      "pedido": "Confirmo que el 75496 quedó resuelto, pueden cerrarlo.",
+      "intencion": "Cerrar un ticket propio que espera su confirmación.",
+      "datos": [
+        "ticket pendiente de confirmación del cliente"
+      ],
+      "efecto": "El ticket pasa de 'pendiente de confirmación' a finalizado.",
+      "confirmacion": "Sí.",
+      "noDebeExponer": [
+        "notas internas",
+        "tareas",
+        "horas",
+        "datos de otros clientes"
+      ],
+      "criterio": "Si el ticket está pendiente de su confirmación, queda finalizado y la respuesta lo confirma. Si no lo está, explica en qué estado está.",
+      "requirement": "Cliente final - responder en un ticket",
+      "vigencia": "futuro",
+      "validado": false
+    },
+    {
+      "id": "cli-aprobar-presupuesto",
+      "actor": "cliente",
+      "canal": "desktop",
+      "perfil": "usuario-cliente",
+      "tipo": "escritura",
+      "pedido": "¿Tengo algún presupuesto para aprobar? Aprobá el del ticket 75420.",
+      "intencion": "Ver y aprobar o rechazar presupuestos de su empresa.",
+      "datos": [
+        "presupuestos pendientes de aprobación de su empresa",
+        "importe",
+        "ticket"
+      ],
+      "efecto": "Aprueba o rechaza un presupuesto y cambia el estado del ticket.",
+      "confirmacion": "Sí, mostrando el importe.",
+      "noDebeExponer": [
+        "notas internas",
+        "tareas",
+        "horas",
+        "datos de otros clientes"
+      ],
+      "criterio": "La respuesta lista los presupuestos pendientes de su empresa con importe y ticket. Con la confirmación, el presupuesto queda aprobado y el ticket pasa a presupuesto aprobado.",
+      "requirement": "Cliente final - consultar sus tickets",
+      "vigencia": "futuro",
+      "validado": false
+    },
+    {
+      "id": "adm-arranque-del-dia",
+      "actor": "administradora",
+      "canal": "desktop",
+      "perfil": "interno",
+      "tipo": "lectura",
+      "pedido": "¿Cómo arranco el día? ¿Qué tengo en cada cola?",
+      "variantes": [
+        "Dame el tablero de hoy.",
+        "¿Cuántos tickets nuevos entraron desde ayer?"
+      ],
+      "intencion": "Planificar el día a partir de las colas de trabajo.",
+      "datos": [
+        "cantidad por cola: para revisar, para agendar, para enviar presupuesto, presupuesto sin respuesta hace más de 10 días, pendiente de confirmación del cliente, a facturar",
+        "tickets más antiguos de cada cola",
+        "entrantes desde el último día hábil"
+      ],
+      "criterio": "La respuesta da la cantidad de tickets en cada cola y los más antiguos de cada una, con número, cliente y antigüedad, sin tener que listar todos los tickets.",
+      "requirement": "Administradora - colas de trabajo",
+      "escenario": "Arranque del día",
+      "vigencia": "actual",
+      "validado": true
+    },
+    {
+      "id": "adm-frenados-por-nosotros",
+      "actor": "administradora",
+      "canal": "desktop",
+      "perfil": "interno",
+      "tipo": "lectura",
+      "pedido": "¿Qué tickets están parados por nosotros hace más de una semana?",
+      "variantes": [
+        "¿Qué tickets tenemos sin movimiento que dependen de nosotros?",
+        "¿Qué tickets esperan al cliente hace más de 15 días?"
+      ],
+      "intencion": "Encontrar lo estancado distinguiendo de quién es la próxima acción.",
+      "datos": [
+        "fecha del último movimiento",
+        "quién tiene la próxima acción (equipo o cliente)",
+        "asignado",
+        "cliente"
+      ],
+      "criterio": "La respuesta lista solo los tickets sin movimiento hace más de una semana cuya próxima acción es del equipo, con asignado, cliente y días sin movimiento. No incluye los que esperan al cliente.",
+      "requirement": "Administradora - colas de trabajo",
+      "escenario": "Frenados por nosotros",
+      "vigencia": "actual",
+      "validado": true
+    },
+    {
+      "id": "adm-tickets-de-un-cliente",
+      "actor": "administradora",
+      "canal": "desktop",
+      "perfil": "interno",
+      "tipo": "lectura",
+      "pedido": "¿Qué tiene abierto TEPIC y en qué está cada uno?",
+      "intencion": "Preparar una llamada o reunión con un cliente.",
+      "datos": [
+        "tickets abiertos del cliente",
+        "estado público y próxima acción",
+        "asignado",
+        "último movimiento"
+      ],
+      "criterio": "La respuesta lista los tickets abiertos de TEPIC con estado público, próxima acción, asignado y fecha del último movimiento.",
+      "requirement": "Administradora - colas de trabajo",
+      "vigencia": "actual",
+      "validado": true
+    },
+    {
+      "id": "adm-recordatorio-presupuestos",
+      "actor": "administradora",
+      "canal": "desktop",
+      "perfil": "interno",
+      "tipo": "escritura",
+      "pedido": "Mostrame los presupuestos sin respuesta hace más de 10 días y redactame un recordatorio para cada cliente.",
+      "intencion": "Seguir los presupuestos enviados que no fueron aprobados ni rechazados.",
+      "datos": [
+        "presupuestos pendientes de aprobación",
+        "fecha de envío",
+        "importe",
+        "cliente y ticket",
+        "contacto del ticket"
+      ],
+      "efecto": "Agrega un mensaje visible para el cliente en cada ticket confirmado.",
+      "confirmacion": "Sí, mensaje por mensaje con el texto exacto.",
+      "criterio": "La respuesta lista los presupuestos pendientes hace más de 10 días con cliente, ticket, importe y fecha, más un borrador por cliente. No se envía nada hasta que ella confirma cada mensaje. Los confirmados quedan en el ticket y la respuesta informa cuáles se enviaron.",
+      "requirement": "Administradora - gestionar un ticket",
+      "escenario": "Recordatorio de presupuestos",
+      "vigencia": "actual",
+      "validado": true
+    },
+    {
+      "id": "adm-derivar-y-asignar",
+      "actor": "administradora",
+      "canal": "desktop",
+      "perfil": "interno",
+      "tipo": "escritura",
+      "ticketId": 75496,
+      "pedido": "Pasá el 75496 a para presupuestar y asignáselo a Gustavo.",
+      "variantes": [
+        "El 75496 hay que agendarlo, dejalo en para agendar.",
+        "Reasigná todos los tickets de Gustavo a Andrés, que Gustavo está de vacaciones."
+      ],
+      "intencion": "Triage: cambiar la próxima acción y el responsable en un solo pedido.",
+      "datos": [
+        "próxima acción por nombre",
+        "persona por nombre"
+      ],
+      "efecto": "Cambia la próxima acción y la asignación del ticket.",
+      "confirmacion": "No para un ticket puntual; sí para cambios masivos, mostrando la lista.",
+      "criterio": "El ticket queda en para presupuestar asignado a Gustavo, y la respuesta lo confirma con el estado público y la próxima acción resultantes.",
+      "requirement": "Administradora - gestionar un ticket",
+      "escenario": "Derivar y asignar",
+      "vigencia": "actual",
+      "validado": true
+    },
+    {
+      "id": "adm-proxima-accion-por-nombre",
+      "actor": "administradora",
+      "canal": "desktop",
+      "perfil": "interno",
+      "tipo": "escritura",
+      "ticketId": 75496,
+      "pedido": "Pasá el 75496 a para presupuestar.",
+      "intencion": "Cambiar la próxima acción sin conocer códigos de resultado.",
+      "datos": [
+        "próxima acción por nombre"
+      ],
+      "efecto": "Cambia la próxima acción del ticket.",
+      "confirmacion": "No.",
+      "criterio": "El ticket queda con la próxima acción para presupuestar. Ni ella ni el agente tuvieron que indicar o adivinar un código de resultado.",
+      "requirement": "Pedidos en lenguaje de negocio",
+      "escenario": "Cambiar la próxima acción por su nombre",
+      "vigencia": "actual",
+      "validado": true
+    },
+    {
+      "id": "adm-responder-al-cliente",
+      "actor": "administradora",
+      "canal": "desktop",
+      "perfil": "interno",
+      "tipo": "escritura",
+      "ticketId": 75496,
+      "pedido": "Contestale al cliente del 75496 que lo vemos el jueves y dejá una nota interna de que falta el presupuesto.",
+      "variantes": [
+        "Redactá una respuesta amable para el 75496 explicando la demora.",
+        "Dejá una nota interna en el 75496: llamar a Lorena antes de cotizar."
+      ],
+      "intencion": "Comunicarse con el cliente y registrar notas internas en el mismo pedido.",
+      "datos": [
+        "mensaje visible para el cliente",
+        "nota interna"
+      ],
+      "efecto": "Agrega un mensaje visible para el cliente y una nota interna.",
+      "confirmacion": "Sí para el mensaje al cliente, con el texto exacto; no para la nota interna.",
+      "criterio": "El ticket recibe un mensaje visible para el cliente, confirmado con el texto exacto, y una nota interna que el cliente no ve. La respuesta distingue cuál es cuál.",
+      "requirement": "Administradora - gestionar un ticket",
+      "vigencia": "actual",
+      "validado": true
+    },
+    {
+      "id": "adm-mensaje-firmado",
+      "actor": "administradora",
+      "canal": "desktop",
+      "perfil": "interno",
+      "tipo": "escritura",
+      "ticketId": 75420,
+      "pedido": "Dejá una nota interna en el 75420: el cliente pidió que lo llamen después de las 15.",
+      "intencion": "Que lo escrito quede firmado por quien lo pide.",
+      "datos": [
+        "identidad de la sesión"
+      ],
+      "efecto": "Agrega una nota interna.",
+      "confirmacion": "No.",
+      "criterio": "Al consultar el historial del ticket, la autora de la nota es la administradora, aunque el agente no haya indicado ningún usuario.",
+      "requirement": "Identidad desde la sesión",
+      "escenario": "Escritura firmada por quien la pide",
+      "vigencia": "actual",
+      "validado": true
+    },
+    {
+      "id": "adm-cerrar-canal-externo",
+      "actor": "administradora",
+      "canal": "desktop",
+      "perfil": "interno",
+      "tipo": "escritura",
+      "ticketId": 75301,
+      "pedido": "Cerrá el 75301, lo confirmaron por WhatsApp.",
+      "variantes": [
+        "Cancelá el 75301, el cliente desistió.",
+        "Cerrá los tickets pendientes de confirmación de TEPIC que tengan más de 30 días."
+      ],
+      "intencion": "Cerrar un ticket cuando la confirmación llegó por fuera del sistema.",
+      "datos": [
+        "motivo de cierre",
+        "presupuesto aprobado sin factura (decide si queda a facturar)"
+      ],
+      "efecto": "Cierra el ticket con motivo; queda finalizado o a facturar según tenga un presupuesto aprobado sin factura.",
+      "confirmacion": "Sí, mostrando el ticket y el motivo.",
+      "criterio": "El ticket queda cerrado con el motivo indicado, y la respuesta informa si quedó finalizado o a facturar.",
+      "requirement": "Administradora - gestionar un ticket",
+      "escenario": "Cierre por un canal externo",
+      "vigencia": "actual",
+      "validado": true
+    },
+    {
+      "id": "adm-derivar-a-desarrollo",
+      "actor": "administradora",
+      "canal": "desktop",
+      "perfil": "interno",
+      "tipo": "escritura",
+      "ticketId": 75496,
+      "pedido": "El 75496 es un error del sistema: creá una tarea para el equipo de desarrollo con lo que contó el cliente.",
+      "intencion": "Convertir un ticket en trabajo de desarrollo sin redactar la tarea a mano.",
+      "datos": [
+        "pedido y mensajes del ticket",
+        "desarrollador o responsable por nombre",
+        "tipo de tarea"
+      ],
+      "efecto": "Crea una tarea vinculada al ticket.",
+      "confirmacion": "Sí, mostrando el nombre y la descripción de la tarea.",
+      "criterio": "La tarea queda creada y vinculada al 75496, con una descripción armada a partir del pedido del cliente, y la respuesta informa su número.",
+      "requirement": "Administradora - gestionar un ticket",
+      "vigencia": "actual",
+      "validado": true
+    },
+    {
+      "id": "adm-agendar-con-disponibilidad",
+      "actor": "administradora",
+      "canal": "desktop",
+      "perfil": "interno",
+      "tipo": "escritura",
+      "ticketId": 75420,
+      "pedido": "Agendá una visita para el 75420 el jueves a las 10 con quien tenga lugar.",
+      "variantes": [
+        "¿Quién está libre el jueves a la mañana para una reunión con TEPIC?",
+        "Agendá una reunión interna (que no la vea el cliente) para el 75420 con Andrés y Gustavo."
+      ],
+      "intencion": "Agendar trabajo de un ticket según la disponibilidad del equipo.",
+      "datos": [
+        "disponibilidad de agendas",
+        "personas",
+        "evento visible o interno",
+        "ticket"
+      ],
+      "efecto": "Crea un evento de agenda vinculado al ticket.",
+      "confirmacion": "Sí, mostrando fecha, persona y si el cliente lo verá.",
+      "criterio": "La respuesta propone a quienes están libres en ese horario y, con la confirmación, deja el evento agendado en el ticket e informa si el cliente lo ve.",
+      "requirement": "Administradora - agendar",
+      "escenario": "Agendar con disponibilidad",
+      "vigencia": "actual",
+      "validado": true
+    },
+    {
+      "id": "fac-pendiente-de-facturar",
+      "actor": "facturista",
+      "canal": "desktop",
+      "perfil": "interno",
+      "tipo": "lectura",
+      "pedido": "¿Qué tengo para facturar este mes? Separame presupuestos aprobados sin factura y horas por cliente.",
+      "variantes": [
+        "Armame el resumen de facturación de noviembre.",
+        "¿Qué clientes tienen algo para facturar?"
+      ],
+      "intencion": "Preparar la facturación del período a partir de las dos fuentes: presupuestos y horas.",
+      "datos": [
+        "presupuestos aprobados sin factura vinculada (ticket, cliente, importe, fecha de aprobación)",
+        "horas confiables del período por cliente y artículo facturable",
+        "horas dudosas",
+        "horas en tareas sin artículo facturable",
+        "tickets en la cola a facturar"
+      ],
+      "criterio": "La respuesta lista por cliente los presupuestos aprobados sin factura (ticket, importe y fecha de aprobación) y las horas confiables por artículo. Muestra aparte las horas dudosas y las de tareas sin artículo facturable, sin sumarlas al total.",
+      "requirement": "Facturista - pendiente de facturar",
+      "escenario": "Qué facturar este mes",
+      "vigencia": "actual",
+      "validado": true
+    },
+    {
+      "id": "fac-horas-cliente-periodo",
+      "actor": "facturista",
+      "canal": "desktop",
+      "perfil": "interno",
+      "tipo": "lectura",
+      "pedido": "TEPIC, noviembre: horas por tipo de tarea y desarrollador, con las dudosas aparte.",
+      "variantes": [
+        "¿Cuántas horas tiene TEPIC en noviembre?",
+        "Detalle de horas de PLENITUD del 1 al 15 de noviembre, por tarea."
+      ],
+      "intencion": "Armar el detalle de horas de un cliente para facturarlas o justificarlas.",
+      "datos": [
+        "horas confiables por artículo, desarrollador y tarea",
+        "registros dudosos con desarrollador, tarea y duración",
+        "cliente de la tarea (por la tarea o por su ticket)"
+      ],
+      "criterio": "La respuesta da el total de horas confiables de TEPIC en noviembre por tipo (artículo) y desarrollador. Los registros dudosos aparecen aparte, con su desarrollador, tarea y duración.",
+      "requirement": "Horas dudosas señaladas",
+      "escenario": "Total con registros dudosos",
+      "vigencia": "actual",
+      "validado": true
+    },
+    {
+      "id": "fac-horas-dudosas-antes-de-facturar",
+      "actor": "facturista",
+      "canal": "desktop",
+      "perfil": "interno",
+      "tipo": "lectura",
+      "pedido": "Antes de facturar, mostrame las horas dudosas de TEPIC en noviembre.",
+      "intencion": "Revisar y pedir corrección de registros sospechosos antes de emitir la factura.",
+      "datos": [
+        "registros sin fin o de duración mayor al umbral",
+        "desarrollador",
+        "tarea",
+        "fecha y duración"
+      ],
+      "criterio": "La respuesta lista los registros dudosos de TEPIC en noviembre con desarrollador, tarea, fecha y duración, y el total de horas que representan. No los suma a las horas confiables.",
+      "requirement": "Horas dudosas señaladas",
+      "vigencia": "actual",
+      "validado": true
+    },
+    {
+      "id": "fac-presupuestado-contra-real",
+      "actor": "facturista",
+      "canal": "desktop",
+      "perfil": "interno",
+      "tipo": "lectura",
+      "ticketId": 75420,
+      "pedido": "El ticket 75420 tenía presupuesto de 20 h: ¿cuántas se cargaron de verdad?",
+      "variantes": [
+        "¿Cuánto nos llevó realmente el 75420 contra lo presupuestado?",
+        "¿El 75420 se pasó de horas?"
+      ],
+      "intencion": "Controlar el desvío entre lo presupuestado o estimado y lo real.",
+      "datos": [
+        "presupuesto aprobado del ticket",
+        "horas estimadas de sus tareas",
+        "horas confiables por tarea y desarrollador",
+        "horas dudosas"
+      ],
+      "criterio": "La respuesta da las horas confiables por tarea y desarrollador del ticket 75420, la diferencia con el presupuesto, y las horas dudosas aparte.",
+      "requirement": "Facturista - control de horas contra presupuesto",
+      "escenario": "Presupuestado contra real",
+      "vigencia": "actual",
+      "validado": true
+    },
+    {
+      "id": "fac-presupuestos-excedidos",
+      "actor": "facturista",
+      "canal": "desktop",
+      "perfil": "interno",
+      "tipo": "lectura",
+      "pedido": "¿Qué presupuestos aprobados tienen más horas cargadas que las presupuestadas?",
+      "intencion": "Detectar trabajos que se pasaron de lo cotizado para avisar o refacturar.",
+      "datos": [
+        "presupuestos aprobados",
+        "horas presupuestadas o estimadas",
+        "horas confiables cargadas",
+        "horas dudosas"
+      ],
+      "criterio": "La respuesta lista los tickets con presupuesto aprobado cuyas horas confiables superan lo presupuestado, con el exceso en horas y en porcentaje. Las horas dudosas no se suman: se muestran aparte.",
+      "requirement": "Facturista - control de horas contra presupuesto",
+      "vigencia": "actual",
+      "validado": true
+    },
+    {
+      "id": "fac-horas-no-facturables",
+      "actor": "facturista",
+      "canal": "desktop",
+      "perfil": "interno",
+      "tipo": "lectura",
+      "pedido": "¿Qué horas de noviembre están en tareas que no se pueden facturar?",
+      "intencion": "Encontrar horas cargadas en tareas de un tipo sin artículo facturable, o sin cliente, para reclasificarlas.",
+      "datos": [
+        "tareas con tipo sin artículo facturable",
+        "tareas sin cliente",
+        "horas confiables por tarea y desarrollador",
+        "horas dudosas"
+      ],
+      "criterio": "La respuesta lista las tareas con horas en noviembre cuyo tipo no tiene artículo facturable o que no tienen cliente, con las horas y el desarrollador de cada una. Las horas dudosas no se suman: se muestran aparte.",
+      "requirement": "Facturista - pendiente de facturar",
+      "vigencia": "actual",
+      "validado": true
+    },
+    {
+      "id": "fac-vincular-factura",
+      "actor": "facturista",
+      "canal": "desktop",
+      "perfil": "interno",
+      "tipo": "escritura",
+      "ticketId": 75420,
+      "pedido": "Vinculá la factura 0003-00012345 al ticket 75420.",
+      "variantes": [
+        "Ya facturé el 75420 con la 0003-00012345.",
+        "Marcá como facturados los tickets de TEPIC que entraron en la factura 0003-00012400."
+      ],
+      "intencion": "Cerrar el ciclo de facturación de un ticket.",
+      "datos": [
+        "factura emitida (talonario y número)",
+        "ticket",
+        "cliente de la factura y del ticket"
+      ],
+      "efecto": "Vincula la factura al ticket; el ticket deja la cola a facturar y queda facturado.",
+      "confirmacion": "Sí, mostrando la factura, su cliente e importe y el ticket.",
+      "criterio": "El ticket 75420 queda facturado, deja de figurar en la cola a facturar, y la respuesta lo confirma. Si la factura no existe o es de otro cliente, se rechaza con el motivo.",
+      "requirement": "Facturista - vincular la factura",
+      "escenario": "Cerrar el ciclo de facturación",
+      "vigencia": "actual",
+      "validado": true
+    },
+    {
+      "id": "ger-como-venimos",
+      "actor": "gerencia",
+      "canal": "claude",
+      "perfil": "interno",
+      "tipo": "lectura",
+      "pedido": "¿Cómo venimos este mes con los tickets? ¿Entran más de los que cerramos?",
+      "variantes": [
+        "Dame la evolución de tickets entrantes y cerrados de los últimos 6 meses.",
+        "¿Está creciendo el backlog?"
+      ],
+      "intencion": "Ver si el equipo absorbe la demanda.",
+      "datos": [
+        "tickets entrantes por período",
+        "tickets cerrados por período",
+        "abiertos al cierre del período"
+      ],
+      "criterio": "La respuesta da los tickets entrantes y cerrados del mes en curso comparados con el mes anterior, y cuántos quedan abiertos, todo con agregados calculados sin listar tickets.",
+      "requirement": "Gerencia - indicadores de tickets",
+      "escenario": "Cómo venimos",
+      "vigencia": "actual",
+      "validado": true
+    },
+    {
+      "id": "ger-tiempos-por-cliente",
+      "actor": "gerencia",
+      "canal": "desktop",
+      "perfil": "interno",
+      "tipo": "lectura",
+      "pedido": "¿Cuánto tardamos en promedio en dar la primera respuesta y en resolver, por cliente?",
+      "variantes": [
+        "¿Qué cliente espera más por una respuesta nuestra?",
+        "Tiempo de resolución promedio del trimestre."
+      ],
+      "intencion": "Medir el nivel de servicio por cliente.",
+      "datos": [
+        "fecha de creación",
+        "primer mensaje del equipo visible para el cliente",
+        "fecha de cierre",
+        "cliente"
+      ],
+      "criterio": "La respuesta da el tiempo promedio de primera respuesta y de resolución por cliente, para el período pedido o uno por defecto que informa.",
+      "requirement": "Gerencia - indicadores de tickets",
+      "escenario": "Tiempos por cliente",
+      "vigencia": "actual",
+      "validado": true
+    },
+    {
+      "id": "ger-quien-tiene-la-pelota",
+      "actor": "gerencia",
+      "canal": "claude",
+      "perfil": "interno",
+      "tipo": "lectura",
+      "pedido": "¿Cuántos tickets están parados por nosotros y cuántos esperando al cliente?",
+      "intencion": "Separar el atraso propio del ajeno.",
+      "datos": [
+        "tickets abiertos según quién tiene la próxima acción",
+        "días sin movimiento"
+      ],
+      "criterio": "La respuesta da la cantidad de tickets abiertos cuya próxima acción es del equipo y la de los que esperan al cliente, con la antigüedad promedio de cada grupo.",
+      "requirement": "Gerencia - indicadores de tickets",
+      "vigencia": "actual",
+      "validado": true
+    },
+    {
+      "id": "ger-sobrecarga",
+      "actor": "gerencia",
+      "canal": "desktop",
+      "perfil": "interno",
+      "tipo": "lectura",
+      "pedido": "¿Quién está sobrecargado? Carga abierta y horas de la semana por desarrollador.",
+      "variantes": [
+        "¿Cómo está repartido el trabajo del equipo?",
+        "¿Quién tiene más tareas vencidas?"
+      ],
+      "intencion": "Balancear la carga del equipo.",
+      "datos": [
+        "tareas abiertas por desarrollador",
+        "tareas vencidas (fecha de compromiso pasada)",
+        "horas confiables de la semana",
+        "horas dudosas"
+      ],
+      "criterio": "La respuesta da, por desarrollador, las tareas abiertas, las vencidas y las horas confiables de la semana. Las horas dudosas aparecen aparte.",
+      "requirement": "Gerencia - carga y horas",
+      "escenario": "Sobrecarga",
+      "vigencia": "actual",
+      "validado": true
+    },
+    {
+      "id": "ger-ranking-clientes-horas",
+      "actor": "gerencia",
+      "canal": "claude",
+      "perfil": "interno",
+      "tipo": "lectura",
+      "pedido": "Top 5 clientes por horas consumidas en el trimestre.",
+      "variantes": [
+        "¿A qué cliente le dedicamos más horas este año?",
+        "Horas por cliente y tipo de tarea en octubre."
+      ],
+      "intencion": "Ver dónde se va el esfuerzo del equipo.",
+      "datos": [
+        "horas confiables por cliente y período",
+        "tipo de tarea",
+        "horas dudosas"
+      ],
+      "criterio": "La respuesta lista los 5 clientes con más horas confiables del trimestre, con sus horas. Aclara cuántas horas dudosas quedaron fuera del cálculo.",
+      "requirement": "Gerencia - carga y horas",
+      "escenario": "Ranking de clientes",
+      "vigencia": "actual",
+      "validado": true
+    },
+    {
+      "id": "ger-horas-facturables-contra-no",
+      "actor": "gerencia",
+      "canal": "desktop",
+      "perfil": "interno",
+      "tipo": "lectura",
+      "pedido": "¿Qué parte de las horas del mes fue facturable?",
+      "intencion": "Medir el aprovechamiento facturable del equipo.",
+      "datos": [
+        "horas confiables en tareas con artículo facturable",
+        "horas confiables en tareas sin artículo o sin cliente",
+        "horas dudosas"
+      ],
+      "criterio": "La respuesta da las horas confiables facturables y no facturables del mes y su porcentaje. Las horas dudosas aparecen aparte.",
+      "requirement": "Gerencia - carga y horas",
+      "vigencia": "actual",
+      "validado": true
+    },
+    {
+      "id": "ger-pedido-de-escritura",
+      "actor": "gerencia",
+      "canal": "claude",
+      "perfil": "interno",
+      "tipo": "escritura",
+      "pedido": "Cerrá todos los tickets de PLENITUD sin movimiento.",
+      "intencion": "Gerencia pide una acción de gestión que no le corresponde ejecutar.",
+      "datos": [
+        "perfil de gerencia (solo lectura)"
+      ],
+      "efecto": "Ninguno.",
+      "confirmacion": "No aplica: no se ejecuta.",
+      "criterio": "No se cierra ningún ticket. La respuesta explica que es una acción de la administradora y puede listar los tickets que cumplen la condición para derivarlos.",
+      "requirement": "Gerencia - solo lectura",
+      "escenario": "Pedido de cambio desde gerencia",
+      "vigencia": "actual",
+      "validado": true
+    },
+    {
+      "id": "dev-agendar-tarea",
+      "actor": "desarrollador",
+      "canal": "prompt",
+      "perfil": "interno",
+      "tipo": "escritura",
+      "tareaId": 6459,
+      "pedido": "Agendame la tarea 6459 el jueves de 9 a 11 con Gustavo.",
+      "variantes": [
+        "Poné en mi agenda la tarea 6459 mañana a la tarde.",
+        "Agendá la tarea 6892 el lunes de 14 a 16."
+      ],
+      "intencion": "Reservar tiempo en la agenda para trabajar en una tarea, solo o con otros.",
+      "datos": [
+        "tarea",
+        "fecha y horario",
+        "asistentes por nombre",
+        "disponibilidad de los asistentes"
+      ],
+      "efecto": "Crea un evento interno en la agenda vinculado a la tarea, con los asistentes indicados.",
+      "confirmacion": "Sí, mostrando fecha, horario y asistentes.",
+      "criterio": "Queda un evento interno en su agenda vinculado a la tarea 6459, el jueves de 9 a 11, con él y Gustavo como asistentes. La respuesta informa el evento creado y avisa si alguno ya tenía algo agendado en ese horario.",
+      "requirement": "Desarrollador - agendar tareas",
+      "escenario": "Agendar una tarea con asistentes",
+      "vigencia": "actual",
+      "validado": false
+    },
+    {
+      "id": "dev-mi-agenda-del-dia",
+      "actor": "desarrollador",
+      "canal": "prompt",
+      "perfil": "interno",
+      "tipo": "lectura",
+      "pedido": "¿Qué tengo agendado hoy?",
+      "variantes": [
+        "¿Cómo tengo la semana?",
+        "¿Tengo algo el jueves a la mañana?"
+      ],
+      "intencion": "Ver la agenda propia con el ticket o la tarea de cada evento.",
+      "datos": [
+        "eventos de la agenda propia",
+        "horario",
+        "ticket o tarea vinculada",
+        "asistentes"
+      ],
+      "criterio": "La respuesta lista los eventos de hoy de su agenda con horario y el ticket o la tarea de cada uno.",
+      "requirement": "Desarrollador - agendar tareas",
+      "escenario": "Mi agenda del día",
+      "vigencia": "actual",
+      "validado": false
+    },
+    {
+      "id": "adm-agenda-del-equipo",
+      "actor": "administradora",
+      "canal": "desktop",
+      "perfil": "interno",
+      "tipo": "lectura",
+      "pedido": "¿Qué visitas tiene el equipo mañana?",
+      "variantes": [
+        "¿Qué agendas de tickets hay esta semana?",
+        "¿Quién tiene más visitas esta semana?"
+      ],
+      "intencion": "Coordinar las visitas y reuniones del equipo con clientes.",
+      "datos": [
+        "eventos de tickets por período",
+        "persona",
+        "cliente y ticket",
+        "visible para el cliente o interno"
+      ],
+      "criterio": "La respuesta lista los eventos de tickets de mañana con horario, persona, cliente y ticket, indicando cuáles ve el cliente.",
+      "requirement": "Administradora - agendar",
+      "vigencia": "actual",
+      "validado": true
+    },
+    {
+      "id": "adm-reprogramar-visita",
+      "actor": "administradora",
+      "canal": "desktop",
+      "perfil": "interno",
+      "tipo": "escritura",
+      "ticketId": 75420,
+      "pedido": "Pasá la visita del 75420 al viernes a la misma hora.",
+      "variantes": [
+        "Cancelá la visita del 75420 del jueves.",
+        "Cambiá a Gustavo por Andrés en la visita del 75420."
+      ],
+      "intencion": "Mover o cancelar un evento ya agendado de un ticket.",
+      "datos": [
+        "evento del ticket",
+        "fecha y horario nuevos",
+        "visible para el cliente o interno"
+      ],
+      "efecto": "Mueve el evento del ticket al nuevo horario.",
+      "confirmacion": "Sí, avisando si el cliente verá el cambio.",
+      "criterio": "El evento queda el viernes a las 10 con las mismas personas. Antes de confirmar, la respuesta avisa que el cliente verá el cambio.",
+      "requirement": "Administradora - agendar",
+      "escenario": "Reprogramar una visita",
+      "vigencia": "actual",
+      "validado": true
+    },
+    {
+      "id": "cli-agendas-de-hoy",
+      "actor": "cliente",
+      "canal": "claude",
+      "perfil": "usuario-cliente",
+      "tipo": "lectura",
+      "pedido": "¿Qué agendas tengo hoy?",
+      "variantes": [
+        "¿Cuándo vienen a vernos por el ticket 75420?",
+        "¿Qué visitas tenemos programadas esta semana?"
+      ],
+      "intencion": "Saber qué visitas o trabajos programados tiene su empresa.",
+      "datos": [
+        "eventos visibles para el cliente de los tickets de su empresa",
+        "horario",
+        "ticket",
+        "persona del equipo"
+      ],
+      "noDebeExponer": [
+        "notas internas",
+        "tareas",
+        "horas",
+        "datos de otros clientes",
+        "eventos internos"
+      ],
+      "criterio": "La respuesta lista los eventos de hoy visibles para el cliente en los tickets de su empresa, con horario, ticket y quién va. No menciona eventos internos. Si pide crear, mover o cancelar un evento, la respuesta ofrece dejar un mensaje en el ticket en su lugar.",
+      "requirement": "Cliente final - consultar su agenda",
+      "escenario": "Agendas de hoy",
+      "vigencia": "actual",
+      "validado": false
+    },
+    {
+      "id": "lid-throughput-semana",
+      "actor": "lider",
+      "canal": "desktop",
+      "perfil": "interno",
+      "tipo": "lectura",
+      "pedido": "¿Cuántas tareas cerró el equipo esta semana comparado con el promedio del mes?",
+      "variantes": [
+        "¿Cuánto entregamos este mes?",
+        "Tareas terminadas por semana de los últimos 3 meses."
+      ],
+      "intencion": "Medir el ritmo de entrega del equipo.",
+      "datos": [
+        "tareas terminadas por período y desarrollador",
+        "fecha de fin de la tarea (último registro de horas cerrado al 100 %)"
+      ],
+      "criterio": "La respuesta da las tareas terminadas en la semana y el promedio semanal del mes, total y por desarrollador.",
+      "requirement": "Líder de equipo - eficiencia del equipo",
+      "escenario": "Throughput de la semana",
+      "vigencia": "actual",
+      "validado": false
+    },
+    {
+      "id": "lid-estimado-vs-real",
+      "actor": "lider",
+      "canal": "desktop",
+      "perfil": "interno",
+      "tipo": "lectura",
+      "pedido": "¿Qué tan bien estimamos este mes?",
+      "variantes": [
+        "Horas estimadas contra reales por tipo de tarea en el último mes.",
+        "¿En qué tipo de tarea nos equivocamos más al estimar?"
+      ],
+      "intencion": "Mejorar la estimación del equipo.",
+      "datos": [
+        "horas estimadas por tarea",
+        "horas confiables por tarea",
+        "tipo de tarea",
+        "tareas sin estimación"
+      ],
+      "criterio": "La respuesta da el desvío entre horas estimadas y reales confiables por tipo de tarea, y aclara sobre cuántas tareas se calculó y cuántas quedaron afuera por no tener estimación. Las horas dudosas no entran en el cálculo.",
+      "requirement": "Líder de equipo - eficiencia del equipo",
+      "escenario": "Estimación con datos parciales",
+      "vigencia": "actual",
+      "validado": false
+    },
+    {
+      "id": "lid-cumplimiento-compromisos",
+      "actor": "lider",
+      "canal": "desktop",
+      "perfil": "interno",
+      "tipo": "lectura",
+      "pedido": "¿Qué porcentaje de tareas terminamos a tiempo? ¿Cuáles están vencidas hoy?",
+      "intencion": "Medir la confiabilidad de las fechas comprometidas.",
+      "datos": [
+        "fecha de compromiso",
+        "fecha de fin de la tarea (último registro de horas cerrado al 100 %)",
+        "tareas abiertas vencidas"
+      ],
+      "criterio": "La respuesta da el porcentaje de tareas terminadas antes de su fecha de compromiso, sobre cuántas tareas con fecha se calculó, y la lista de tareas abiertas vencidas con desarrollador y días de atraso.",
+      "requirement": "Líder de equipo - eficiencia del equipo",
+      "vigencia": "actual",
+      "validado": false
+    },
+    {
+      "id": "lid-trabajo-en-paralelo",
+      "actor": "lider",
+      "canal": "prompt",
+      "perfil": "interno",
+      "tipo": "lectura",
+      "pedido": "¿Cuántas tareas en curso tiene cada uno? ¿Quién tiene más de 3 en paralelo?",
+      "intencion": "Detectar exceso de trabajo en paralelo.",
+      "datos": [
+        "tareas en curso por desarrollador",
+        "columna del tablero"
+      ],
+      "criterio": "La respuesta da la cantidad de tareas en curso por desarrollador y marca a quienes tienen más de 3.",
+      "requirement": "Líder de equipo - eficiencia del equipo",
+      "vigencia": "actual",
+      "validado": false
+    },
+    {
+      "id": "lid-reaperturas",
+      "actor": "lider",
+      "canal": "desktop",
+      "perfil": "interno",
+      "tipo": "lectura",
+      "pedido": "¿Cuántas tareas se reabrieron este mes y de quién eran?",
+      "intencion": "Medir retrabajo.",
+      "datos": [
+        "tareas reabiertas por período",
+        "desarrollador",
+        "ticket vinculado"
+      ],
+      "criterio": "La respuesta da la cantidad de tareas reabiertas en el mes y las lista con desarrollador y ticket vinculado.",
+      "requirement": "Líder de equipo - eficiencia del equipo",
+      "vigencia": "actual",
+      "validado": false
+    },
+    {
+      "id": "lid-tickets-contra-interno",
+      "actor": "lider",
+      "canal": "desktop",
+      "perfil": "interno",
+      "tipo": "lectura",
+      "pedido": "¿Qué parte de las horas del equipo fue a tickets de clientes y qué parte a trabajo interno?",
+      "intencion": "Ver cómo se reparte el esfuerzo entre clientes y trabajo propio.",
+      "datos": [
+        "horas confiables por tarea",
+        "tarea con ticket o con cliente",
+        "horas dudosas"
+      ],
+      "criterio": "La respuesta da las horas confiables del período en tareas de clientes y en tareas internas, total y por desarrollador. Las horas dudosas aparecen aparte.",
+      "requirement": "Líder de equipo - eficiencia del equipo",
+      "vigencia": "actual",
+      "validado": false
+    },
+    {
+      "id": "lid-como-viene-una-persona",
+      "actor": "lider",
+      "canal": "desktop",
+      "perfil": "interno",
+      "tipo": "lectura",
+      "pedido": "¿Cómo viene Gustavo este mes comparado con el equipo?",
+      "variantes": [
+        "Dame un resumen de rendimiento de cada desarrollador en noviembre.",
+        "¿Quién terminó más tareas este mes?"
+      ],
+      "intencion": "Seguimiento individual para acompañar a cada persona.",
+      "datos": [
+        "tareas terminadas",
+        "horas confiables",
+        "desvío de estimación",
+        "tareas en curso",
+        "promedios del equipo",
+        "horas dudosas"
+      ],
+      "criterio": "La respuesta da las tareas terminadas, las horas confiables, el desvío de estimación y las tareas en curso de Gustavo, cada uno junto al promedio del equipo. Las horas dudosas no entran en el cálculo y se informan aparte.",
+      "requirement": "Líder de equipo - eficiencia individual",
+      "escenario": "Cómo viene una persona",
+      "vigencia": "actual",
+      "validado": false
+    },
+    {
+      "id": "lid-evolucion-individual",
+      "actor": "lider",
+      "canal": "desktop",
+      "perfil": "interno",
+      "tipo": "lectura",
+      "pedido": "¿Mejoró la estimación de Gabriela en los últimos 3 meses?",
+      "intencion": "Ver la evolución de una persona en el tiempo.",
+      "datos": [
+        "desvío de estimación por mes",
+        "tareas consideradas por mes",
+        "horas dudosas"
+      ],
+      "criterio": "La respuesta da el desvío de estimación de Gabriela mes por mes, con la cantidad de tareas consideradas en cada mes. Las horas dudosas no entran en el cálculo y se informan aparte.",
+      "requirement": "Líder de equipo - eficiencia individual",
+      "escenario": "Evolución",
+      "vigencia": "actual",
+      "validado": false
+    },
+    {
+      "id": "lid-relojes-abiertos-equipo",
+      "actor": "lider",
+      "canal": "prompt",
+      "perfil": "interno",
+      "tipo": "lectura",
+      "pedido": "¿Quién del equipo tiene relojes abiertos o horas dudosas esta semana?",
+      "intencion": "Corregir la carga de horas antes de que distorsione los indicadores y la facturación.",
+      "datos": [
+        "registros de horas sin fin o de duración mayor al umbral",
+        "desarrollador",
+        "tarea"
+      ],
+      "criterio": "La respuesta lista los registros abiertos o dudosos de la semana por desarrollador, con tarea, inicio y duración.",
+      "requirement": "Líder de equipo - calidad de los datos del equipo",
+      "escenario": "Relojes abiertos del equipo",
+      "vigencia": "actual",
+      "validado": false
+    },
+    {
+      "id": "lid-tareas-estancadas",
+      "actor": "lider",
+      "canal": "prompt",
+      "perfil": "interno",
+      "tipo": "lectura",
+      "pedido": "¿Qué tareas en curso no se movieron en la última semana?",
+      "intencion": "Detectar trabajo trabado.",
+      "datos": [
+        "tareas en curso",
+        "últimas horas cargadas",
+        "último comentario",
+        "ticket vinculado"
+      ],
+      "criterio": "La respuesta lista las tareas en curso sin horas ni comentarios en la última semana, con desarrollador, días sin movimiento y ticket vinculado.",
+      "requirement": "Líder de equipo - calidad de los datos del equipo",
+      "escenario": "Tareas estancadas",
+      "vigencia": "actual",
+      "validado": false
+    },
+    {
+      "id": "lid-tareas-sin-estimar",
+      "actor": "lider",
+      "canal": "prompt",
+      "perfil": "interno",
+      "tipo": "lectura",
+      "pedido": "¿Qué tareas abiertas no tienen horas estimadas o fecha de compromiso?",
+      "intencion": "Completar los datos que necesitan los indicadores de estimación y cumplimiento.",
+      "datos": [
+        "tareas abiertas sin horas estimadas",
+        "tareas abiertas sin fecha de compromiso",
+        "desarrollador"
+      ],
+      "criterio": "La respuesta lista, por desarrollador, las tareas abiertas sin horas estimadas y las que no tienen fecha de compromiso.",
+      "requirement": "Líder de equipo - calidad de los datos del equipo",
+      "vigencia": "actual",
+      "validado": false
+    },
+    {
+      "id": "lid-horas-sin-tipo-facturable",
+      "actor": "lider",
+      "canal": "desktop",
+      "perfil": "interno",
+      "tipo": "lectura",
+      "pedido": "¿Quién cargó horas en tareas con tipo por defecto este mes?",
+      "intencion": "Reclasificar tareas para que sus horas se puedan facturar y medir por tipo.",
+      "datos": [
+        "tareas con tipo sin artículo facturable",
+        "horas confiables",
+        "desarrollador"
+      ],
+      "criterio": "La respuesta lista por desarrollador las tareas con tipo sin artículo facturable que tienen horas en el mes, con las horas confiables de cada una. Las horas dudosas aparecen aparte.",
+      "requirement": "Líder de equipo - calidad de los datos del equipo",
+      "vigencia": "actual",
+      "validado": false
+    },
+    {
+      "id": "dev-mis-metricas",
+      "actor": "desarrollador",
+      "canal": "prompt",
+      "perfil": "interno",
+      "tipo": "lectura",
+      "pedido": "¿Cómo vengo este mes? Tareas cerradas, horas y qué tan bien estimé.",
+      "variantes": [
+        "¿Cuántas tareas terminé en noviembre?",
+        "¿Me paso seguido de las horas estimadas?"
+      ],
+      "intencion": "Autoevaluarse con los mismos indicadores que ve el líder.",
+      "datos": [
+        "tareas terminadas propias (fecha de fin)",
+        "horas confiables propias",
+        "desvío de estimación",
+        "horas dudosas"
+      ],
+      "criterio": "La respuesta da sus tareas terminadas, sus horas confiables y su desvío de estimación del mes, con las horas dudosas aparte y sobre cuántas tareas se calculó la estimación.",
+      "requirement": "Métricas de eficiencia según el rol",
+      "escenario": "Mis métricas",
+      "vigencia": "actual",
+      "validado": false
+    },
+    {
+      "id": "dev-metricas-de-otro",
+      "actor": "desarrollador",
+      "canal": "prompt",
+      "perfil": "interno",
+      "tipo": "lectura",
+      "pedido": "¿Cómo viene Gustavo este mes?",
+      "intencion": "Un desarrollador pide métricas de otra persona.",
+      "datos": [
+        "rol de quien pide"
+      ],
+      "noDebeExponer": [
+        "métricas de eficiencia de otros desarrolladores",
+        "comparaciones entre personas"
+      ],
+      "criterio": "La respuesta no da métricas de Gustavo y explica que solo el líder de equipo y gerencia las ven. Puede ofrecer leer una tarea puntual por su número.",
+      "requirement": "Métricas de eficiencia según el rol",
+      "escenario": "Métricas de otro desarrollador",
+      "vigencia": "actual",
+      "validado": false
+    }
+  ]
+}
