@@ -31,10 +31,17 @@ context: |
   - Naming, contrato RESULTADO/MENSAJE_ERROR, encabezado de comentarios, tipos de dato y
     público/privado: seguir el hub JKMate-Knowledge `firebird/convenciones.md` (PROC_GET_,
     PROC_LIST_, PRV_, ...). No duplicar esas reglas acá.
-  - No se ejecuta DDL sin confirmación explícita del usuario. Los SP nuevos se proponen en
-    el design.md del change; nunca se crean directamente. Una vez confirmados y aplicados, sus
-    scripts se versionan en `db/procedimientos/` (uno por archivo, numerados en orden de ejecución;
-    ver `db/README.md`) y el design los referencia en lugar de copiarlos.
+  - No se ejecuta DDL ni escritura contra la base sin confirmación explícita del usuario. Todo
+    cambio de base de un change (tablas, SP, funciones, datos) sigue el flujo de `db-scripts/`
+    (mismo patrón que Jk3OpenSpec y Delphi; detalle en `db-scripts/README.md`): el SQL completo va
+    en `db-scripts/<change>/pendientes/NN-<nombre>.sql`, con respaldo en `rollback/` si modifica
+    algo existente; un ok explícito por grupo; se aplica en DESARROLLO (`firebird-desarrollo`) una
+    sentencia por `execute-query` con el parámetro `change`; y se registra en `aplicados/` con
+    `scripts/db-scripts/registrar-aplicado.ps1`. El design.md referencia los scripts en lugar de
+    copiarlos. `crear-prod` la aplica el usuario.
+  - `db/procedimientos/` sigue siendo el set de instalación de los SP que llama el servidor (hoy
+    los `_AG`; ver `db/README.md`): si un change crea, modifica o elimina uno, al aplicarlo se
+    actualiza también ahí.
   - Para conocer tablas, SP y dependencias existentes usar las tools de `conocimiento-jkmate-mcp`
     (db_buscar_exacto, db_buscar_texto, db_dependencias, db_dominio, db_similar). No copiar el
     schema al repo. Ojo: ese catálogo es un agregado de instalaciones de clientes y NO refleja la
@@ -74,3 +81,6 @@ rules:
     - Marcar como "A CONFIRMAR" toda tabla/columna no verificada contra la base real de tickets.
   specs:
     - Escenarios en formato GIVEN/WHEN/THEN.
+  tasks:
+    - Cada tarea de BD referencia su script en db-scripts/<change>/pendientes/NN-<nombre>.sql (SQL completo) y su respaldo en rollback/ si modifica algo existente; las tareas de BD van antes que el código TypeScript que las usa.
+    - La aplicación de un grupo de scripts es una tarea propia, con la confirmación explícita del usuario y el registro en aplicados/ como verificación.

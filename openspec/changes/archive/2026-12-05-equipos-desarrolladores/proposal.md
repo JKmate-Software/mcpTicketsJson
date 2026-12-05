@@ -44,5 +44,5 @@ Por eso este change va antes del mapa de tools (`mapa-tools-tickets`): el contro
   - Se agrega un filtro por tarea en los listados que validan por desarrollador (D5).
   - Se elimina `MCP_USUARIOS_CLIENTES`.
 - **Dependientes de las funciones:** 18 SP de negocio y las 5 funciones `FN_MCP_*`. Los SP los comparten JK3, el portal de tickets y el MCP v1. Para perfil 0 y para quien no llega por el MCP el resultado no cambia, porque las funciones devuelven "permitido" sin consultar los equipos.
-- **Repo:** los scripts confirmados se versionan en `db/` según `db/README.md`. No hay cambios de código TypeScript.
+- **Repo:** los scripts siguen el flujo de `db-scripts/` (ver `db-scripts/README.md`), en `db-scripts/equipos-desarrolladores/`. No hay cambios de código TypeScript.
 - **Lo consume:** `mapa-tools-tickets`, para la capacidad de ver métricas de otros (líder = quien lidera el equipo) y para la comparación con el equipo.

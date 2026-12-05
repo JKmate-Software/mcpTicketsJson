@@ -210,8 +210,8 @@ Cada etapa completa los schemas, los SP y los ejemplos de respuesta de sus tools
 ## Migration Plan
 
 - `equipos-desarrolladores` se aplica antes de la etapa 1.
-- Cada etapa propone sus SP en su design. Se aplican primero en `crear`, se versionan en `db/` y después los aplica el usuario en `crear-prod`.
-- Los 11 `_AG` de tickets y sus scripts se borran cuando la etapa 1 reemplaza a las 4 tools actuales, no antes.
+- Cada etapa propone sus SP en `db-scripts/<change-de-la-etapa>/pendientes/` y su design los referencia (flujo de `db-scripts/README.md`). Se aplican primero en `crear`, con el ok explícito del usuario por grupo, y quedan registrados en `aplicados/`. Los SP que llama el servidor también se copian a `db/procedimientos/`, que es el set de instalación. Después los aplica el usuario en `crear-prod`.
+- Los 11 `_AG` de tickets se borran cuando la etapa 1 reemplaza a las 4 tools actuales, no antes. El `DROP` va por `db-scripts/` con su respaldo en `rollback/`, y sus archivos salen de `db/procedimientos/`.
 
 ## Open Questions
 
