@@ -22,7 +22,7 @@ Toda tool MUST declarar un `outputSchema` (JSON Schema) y toda respuesta exitosa
 - **AND** el segundo bloque de texto es el `structuredContent` serializado, con el historial, las tareas, las agendas, los presupuestos y los adjuntos
 
 ### Requirement: Campos camelCase, estables y sin duplicados
-Los nombres de campo de `structuredContent` MUST estar en camelCase y en español, y MUST NOT depender de los nombres de columna de los SP. Una misma respuesta MUST NOT incluir dos campos con el mismo dato ni datos de presentación (colores, íconos, estilos).
+Los nombres de campo de `structuredContent` MUST estar en camelCase y en español, y MUST NOT depender de los nombres de columna de los SP. Una misma respuesta MUST NOT incluir dos campos con el mismo dato ni datos de presentación (colores, íconos, estilos). Excepción: en las tools `procedure` y `webservice` del archivo de funciones, los nombres se derivan automáticamente de las columnas convertidas a camelCase (`COD_BARRIO` → `codBarrio`), salvo que `salida` les dé otro nombre. Elegir qué columnas exponer es responsabilidad de quien escribe el archivo, con `salida`.
 
 #### Scenario: Sin columnas crudas ni datos de UI
 - **GIVEN** el ticket #74836
@@ -30,6 +30,11 @@ Los nombres de campo de `structuredContent` MUST estar en camelCase y en españo
 - **THEN** ningún nombre de campo de la respuesta está en mayúsculas con guiones bajos (por ejemplo `COD_RECLAMO`)
 - **AND** la respuesta no contiene ningún campo de color de perfil ni equivalente
 - **AND** cada mensaje del historial tiene una sola fecha
+
+#### Scenario: Columnas de un procedure en camelCase
+- **GIVEN** una tool `procedure` sobre `PROC_GET_BARRIOS` sin `salida`
+- **WHEN** se invoca
+- **THEN** ninguna propiedad de las filas está en mayúsculas con guiones bajos
 
 ### Requirement: Tipos consistentes entre tools
 Un mismo dato MUST tener el mismo nombre y el mismo tipo en todas las tools. Los identificadores MUST ser enteros (el número de ticket incluido). Los booleanos MUST ser `true`/`false`, nunca 0/1. Las personas MUST representarse como un objeto `{ id, nombre }` y cada tipo de persona MUST usar siempre la misma fuente para el nombre.
@@ -64,7 +69,7 @@ Los textos de la respuesta (en `structuredContent` y en `content`) MUST emitir l
 - **THEN** el texto contiene "configuración" literal y no contiene `ó` ni `ó`
 
 ### Requirement: Identidad desde la configuración del proceso
-El servidor corre localmente por stdio, un proceso por usuario y sin autenticación (proyecto de evaluación). La identidad de quien llama MUST resolverse desde la configuración del proceso (`MCP_COD_USUARIO`) y MUST NOT aceptarse como parámetro de ninguna tool. Los filtros que nombran a otra persona (desarrollador, responsable, asignado) MUST aceptar un id explícito o el valor `"yo"`, que se resuelve desde la sesión.
+La identidad de quien llama depende del transporte. En stdio (un proceso por usuario, sin autenticación) MUST salir de `MCP_COD_USUARIO`. En HTTP MUST salir de las claims del token de cada request: `COD_USUARIO` y `COD_DESARROLLADOR`. En ningún modo MUST aceptarse como parámetro de tool. Los filtros que nombran a otra persona (desarrollador, responsable, asignado) MUST aceptar un id explícito o `"yo"`, que se resuelve desde la sesión.
 
 #### Scenario: Sin parámetro de identidad
 - **WHEN** un cliente consulta `tools/list`
@@ -76,8 +81,19 @@ El servidor corre localmente por stdio, un proceso por usuario y sin autenticaci
 - **THEN** el resultado es el mismo que con `desarrollador: 100936`
 
 #### Scenario: Proceso sin usuario configurado
+- **GIVEN** el transporte stdio
 - **WHEN** se lanza el servidor sin `MCP_COD_USUARIO`
 - **THEN** el proceso termina con un error que lo explica en stderr, sin escribir nada en stdout ni atender tools
+
+#### Scenario: Identidad por token en HTTP
+- **GIVEN** el transporte HTTP y dos usuarios con tokens propios (`COD_USUARIO` 15169 y 20001)
+- **WHEN** cada uno invoca `listar_tickets` con `asignadoA: "yo"`
+- **THEN** cada uno recibe los tickets de su propio usuario, aunque los atienda el mismo proceso
+
+#### Scenario: Desarrollador desde el token
+- **GIVEN** el transporte HTTP y un token con `COD_DESARROLLADOR` vacío
+- **WHEN** se invoca `listar_tareas` con `desarrollador: "yo"`
+- **THEN** la respuesta es el mismo error que hoy da una sesión sin desarrollador asociado
 
 ### Requirement: Annotations MCP
 Toda tool MUST declarar annotations. Todas las tools de este change MUST declarar `readOnlyHint: true`, `destructiveHint: false`, `idempotentHint: true` y `openWorldHint: false`.
@@ -87,7 +103,7 @@ Toda tool MUST declarar annotations. Todas las tools de este change MUST declara
 - **THEN** cada tool incluye `annotations.readOnlyHint` igual a `true`
 
 ### Requirement: Paginación con total
-Toda tool de listado MUST aceptar `limite` (por defecto 20, máximo 100) y `desplazamiento` (por defecto 0). MUST devolver `total` (cantidad de elementos que cumplen los filtros, sin contar la paginación), `limite`, `desplazamiento` y `hayMas`.
+Toda tool de listado de tipo `compleja` MUST aceptar `limite` (por defecto 20, máximo 100) y `desplazamiento` (por defecto 0). MUST devolver `total` (cantidad de elementos que cumplen los filtros, sin contar la paginación), `limite`, `desplazamiento` y `hayMas`. Las tools `procedure` y `webservice` no paginan: cuando declaran `maxFilas`, MUST informar `hayMas`.
 
 #### Scenario: Segunda página
 - **GIVEN** 45 tickets que cumplen los filtros
@@ -116,3 +132,27 @@ Cada invocación de tool MUST registrar un evento estructurado con: nombre de la
 #### Scenario: Evento de log por llamada
 - **WHEN** se invoca `listar_tickets`
 - **THEN** se emite un evento con los campos `tool`, `codUsuario`, `duracionMs`, `llamadasBase` y `caracteresRespuesta`
+
+### Requirement: Sanitización de textos recibidos
+Antes de ejecutar cualquier tool, de cualquier tipo, el servidor MUST quitar de cada texto de la entrada el HTML y el JavaScript ejecutable (etiquetas `script`, atributos `on*`, URLs `javascript:`). MUST recorrer también los objetos y arrays anidados y los textos que contienen un JSON. Un texto sin marcado MUST llegar sin cambios.
+
+#### Scenario: Script en un texto
+- **WHEN** se invoca una tool con `mensaje: "Hola <script>alert(1)</script>"`
+- **THEN** la base recibe `Hola ` sin la etiqueta ni su contenido
+
+#### Scenario: JSON anidado
+- **GIVEN** un parámetro `json` que recibe `{ "titular": { "nombre": "<img src=x onerror=alert(1)>Ana" } }`
+- **WHEN** se invoca la tool
+- **THEN** la base recibe un JSON cuyo `titular.nombre` no contiene `onerror`
+
+#### Scenario: Texto común intacto
+- **WHEN** se invoca una búsqueda con `cliente: "Pérez & Hijos"` y otra con `texto: "monto < 500"`
+- **THEN** el handler recibe exactamente `Pérez & Hijos` y `monto < 500`
+
+### Requirement: Excepciones a la sanitización
+Un parámetro MAY excluirse de la sanitización con `sanitizar: false` en el archivo de funciones. Los textos de los métodos webservice de categoría 100 o 200 MUST NOT sanitizarse, igual que en JKMate3.
+
+#### Scenario: Parámetro excluido
+- **GIVEN** un parámetro con `sanitizar: false`
+- **WHEN** se invoca la tool con `<b>hola</b>` en ese parámetro
+- **THEN** la base recibe `<b>hola</b>`

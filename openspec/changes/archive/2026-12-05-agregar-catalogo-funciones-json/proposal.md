@@ -54,6 +54,9 @@ Queremos el mismo mecanismo acá. Cada tool del archivo declara un **tipo** que 
   - Se agrega la sanitización de la entrada para todas las tools.
   - "Campos camelCase, estables y sin duplicados" admite la conversión automática de columnas en las tools `procedure` y `webservice`.
   - "Paginación con total" deja de exigir `total` a esas tools: informan `hayMas` cuando declaran `maxFilas`.
+- `catalogos-servidor` (de `agregar-mcp-prospeccion`, archivado el 2026-12-05):
+  - "Selección del catálogo por configuración": `MCP_CATALOGO` nombra cualquier archivo de `funciones/`, con `MCP_FUNCIONES_ARCHIVO` como alternativa.
+  - "Claim de identidad requerida por catálogo": la claim se declara en `servidor.claimRequerida` y puede ser cualquiera de las 7 claves de identidad.
 
 ## Impact
 

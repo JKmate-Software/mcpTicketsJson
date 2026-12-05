@@ -10,7 +10,7 @@ Estado verificado en `crear` (firebird-desarrollo) entre el 2026-12-02 y el 2026
 
 - **SP del experimento.** Están los 11 `_AG` de tickets y no hay ningún `PROC_MCP_*`.
 - **Acceso.** El script provisorio de acceso está aplicado. Los SP de negocio de JK3 ya controlan el acceso con `FN_MCP_*` y `PROC_VALIDA_ACCESO_MCP`, así que al delegar en ellos el control viene incluido. El modelo de equipos lo cambia `equipos-desarrolladores`.
-- **Estados.** `RESULTADOS_RECLAMOS` sigue con los 12 valores viejos: **no está aplicado `flc-estados-accionables-tickets`**. No hay colas ("para revisar", "a facturar") ni ningún dato que diga quién tiene la próxima acción.
+- **Estados.** Al 2026-12-04 `RESULTADOS_RECLAMOS` tenía los 12 valores viejos. **Actualizado el 2026-12-05:** la parte de base de `flc-estados-accionables-tickets` ya está en `crear` (20 valores, columna `ACTIVO`, entre ellos PARA REVISAR, PARA FACTURAR, FACTURADO, ESPERANDO CONFIRMACIÓN DE CIERRE y ESPERANDO INFORMACIÓN DEL CLIENTE; ver Risks). Sigue sin haber un dato explícito de quién tiene la próxima acción.
 - **Número de tarea.** `SET_ASIGNACION_JK3` calcula `V_COD_NUEVO` pero devuelve solo `RESULTADO` y `MENSAJE`.
 - **Fecha de fin de una tarea.** `GET_ASIGNACION` la calcula como `FECHA_HORA_FIN_TAREA`: el último fin de registro de horas cerrado al 100 %. Pide un rango de fechas.
 - **Marcas de permiso.** Los 25 internos tienen `COD_AREA_USUARIO` en nulo, así que el área no sirve para distinguir roles. Las marcas `ES_ADMIN`, `PUEDE_PRESUPUESTAR`, `PERMITE_FACTURAR`, `DE_CREAR` y `PROPIO` están en `USUARIOS`, y `ES_ANALISTA` en `DESARROLLADORES`. Se combinan entre sí (ver D5).
@@ -80,7 +80,7 @@ El `PROC_MCP_*` envuelve al SP de negocio y le suma lo que le falta a un agente:
 
 Las tablas se leen directo solo cuando ningún SP de negocio resuelve el dato, por ejemplo en las agregaciones de horas y en las métricas.
 
-- **`SET_ASIGNACION_JK3`** es el único SP de negocio que se modifica: se le agrega una columna de salida con el número de la tarea creada. Es compatible hacia atrás, **A CONFIRMAR** con el responsable de la página de tickets.
+- **`SET_ASIGNACION_JK3`** es el único SP de negocio que se modifica: se le agrega una columna de salida con el número de la tarea creada. Es compatible hacia atrás: **aprobado por el responsable de la página de tickets** (confirmado el 2026-12-05).
 
 *Alternativa descartada:* reimplementar las escrituras con INSERT directos. Los SP de negocio hacen más que insertar (ordenan el kanban, registran hitos, avisan), y el MCP y JK3 divergirían en silencio.
 
@@ -201,9 +201,11 @@ Cada etapa completa los schemas, los SP y los ejemplos de respuesta de sus tools
 ## Risks / Trade-offs
 
 - **[`flc-estados-accionables-tickets` no se aplica]** → 6 casos no tienen datos: colas, quién tiene la próxima acción, "a facturar" y "pendiente de confirmación del cliente". Mitigación: van en la etapa 2. Si se demora, hay una regla provisoria, **A CONFIRMAR**: quién tiene la próxima acción según el autor del último mensaje visible. Si se descarta, esos casos pasan a `futuro`.
+  - **Estado al 2026-12-05:** en `crear` (firebird-desarrollo) `RESULTADOS_RECLAMOS` ya tiene los estados nuevos (20 filas, 13 con `ACTIVO = 1`). En Jk3OpenSpec el change sigue abierto con 15 tareas hechas y 7 pendientes, todas de UI y tests (contadores del dashboard, navegación filtrada, Playwright, verificación manual); las 7 colas están definidas en su spec `dashboard_tickets_interno/colas-de-trabajo-tickets`. **Decisión: la etapa 2 usa los estados nuevos y el criterio de esas 7 colas**, no la regla provisoria por autor del último mensaje.
+  - Quién tiene la próxima acción tampoco lo modela flc. Supuesto **no confirmado** para la etapa 2: derivarlo del estado (los ESPERANDO … del cliente → el cliente; el resto → nosotros). Se confirma al diseñar la etapa 2.
 - **[Delegar en `GET_ASIGNACION` para métricas]** → pide un rango de fechas y puede ser lento dentro de una agregación de varios meses. Mitigación: medirlo antes de decidir si `PRV_MCP_TAREAS_BASE` lo llama o replica el único cálculo que se necesita, la fecha de fin.
 - **[`GET_ASIGNACION` filtra por `ADMIN_DESARROLLADORES`]** → un líder podría tener en su equipo a alguien que no está en esa lista, y el MCP y JK3 mostrarían cosas distintas. Mitigación: verificar si admite `DESARROLLADOR_LOG` nulo para internos. Si no, las métricas leen `ASIGNACION_JK3` directamente.
-- **[Cambiar `SET_ASIGNACION_JK3`]** → alguien que lo llama podría romperse con una columna de salida más. Mitigación: preguntado al responsable de la página de tickets (artifact del 03/12).
+- **[Cambiar `SET_ASIGNACION_JK3`]** → alguien que lo llama podría romperse con una columna de salida más. Mitigación: preguntado al responsable de la página de tickets (artifact del 03/12), que lo aprobó el 2026-12-05. Igual se agrega como última columna de salida, para no correr las demás.
 - **[Usuarios compartidos]** → "Agente de Tickets" es un usuario con DE_CREAR. Si el MCP corre como él en un flujo automático, firma como él, y eso contradice `adm-mensaje-firmado`. Mitigación: en modo http cada persona entra con su propio token.
 - **[Reescribir las 4 tools existentes]** → los skills de Jk3OpenSpec que ya usan la v2 dejan de funcionar con los nombres viejos. Mitigación: la etapa 1 avisa el cambio de nombres y las nuevas formas.
 
@@ -219,5 +221,5 @@ Cada etapa completa los schemas, los SP y los ejemplos de respuesta de sus tools
 - **Herramientas por perfil.** ¿Se filtra `tools/list` según el perfil (el cliente final necesita unas 6 tools), o hay un archivo de funciones por público? Hoy D9 publica todas y rechaza en la base.
 - **Avance de una tarea en una o dos llamadas.** `registrar_avance_tarea` junta comentario, estado y mensaje al cliente en una transacción, pero el mensaje requiere confirmación y el comentario no. Se valida en la etapa 1 si conviene separarlo en `modificar_tarea` + `actualizar_ticket`.
 - **Umbral de horas dudosas** y **criterio de reapertura**. ¿Un registro de horas posterior a uno cerrado al 100 %? Los valida la facturista y el líder antes de la etapa 3.
-- **Destino de `funciones/tickets-ws-functions.json`** (las 23 tools de la v1 migradas tal cual). ¿Puente hasta la etapa 1, o se descarta?
-- **Cada etapa: ¿un change propio o tareas de este?** Este change fija el mapa. Si las etapas van en changes separados, este se archiva con sus specs y sin implementación.
+- ~~**Destino de `funciones/tickets-ws-functions.json`** (las 23 tools de la v1 migradas tal cual). ¿Puente hasta la etapa 1, o se descarta?~~ **Resuelta el 2026-12-05:** se descarta y se borra ya; nada la referenciaba. La comparación contra la v1 se hace contra `tickets-jkmate-mcp` directamente. Queda en el historial de git (commit `09de945`).
+- ~~**Cada etapa: ¿un change propio o tareas de este?**~~ **Resuelta el 2026-12-05:** cada etapa de D10 es un change propio. Este change fija el mapa y se archiva con sus specs y sin implementación.

@@ -1,10 +1,10 @@
-# Spec Delta
+# catalogo-funciones Specification
 
 ## Purpose
 
 Define el archivo de funciones que describe un catálogo (un servidor MCP publicable), equivalente a los `*-functions.json` de la v1: la info del servidor y sus tools, cómo se elige, cómo se valida y cómo se recarga. Así las descripciones se ajustan sin recompilar y un MCP nuevo se monta editando un JSON.
 
-## ADDED Requirements
+## Requirements
 
 ### Requirement: Archivo de funciones por catálogo
 Cada catálogo MUST definirse en un archivo `funciones/<catalogo>-functions.json` con una sección `servidor` y una lista `tools`. Cada tool MUST declarar `tipo` (`procedure`, `webservice` o `compleja`), `nombre` y `descripcion`, y MAY declarar `titulo`. Una tool `procedure` o `webservice` MAY declarar `grupo` para publicarse como variante de una tool `compleja` genérica, como `listar_catalogo`, en lugar de publicarse suelta. Sin `titulo`, MUST publicarse uno generado desde el nombre.
@@ -66,26 +66,6 @@ Mientras el servidor corre, un cambio en el archivo de funciones o en su archivo
 - **WHEN** se guarda el archivo con un JSON mal formado
 - **THEN** `tools/list` sigue devolviendo las tools anteriores
 - **AND** se registra un evento de log de nivel `error` con el motivo
-
-### Requirement: Selección del catálogo por archivo
-`MCP_CATALOGO` MUST nombrar un archivo de la carpeta `funciones/` (`MCP_CATALOGO=barrios` usa `funciones/barrios-functions.json`). Sin la variable MUST usar `tickets`. `MCP_FUNCIONES_ARCHIVO`, si está definida, MUST tener prioridad e indicar la ruta del archivo. Un catálogo inexistente MUST impedir el arranque con un error que liste los archivos disponibles.
-
-#### Scenario: Catálogo nuevo sin código
-- **GIVEN** un archivo `funciones/barrios-functions.json` con tools `procedure` solamente
-- **WHEN** se lanza el servidor con `MCP_CATALOGO=barrios`
-- **THEN** publica las tools de ese archivo sin haber modificado código TypeScript
-
-#### Scenario: Catálogo inexistente
-- **WHEN** se lanza el servidor con `MCP_CATALOGO=ventas` y no existe `funciones/ventas-functions.json`
-- **THEN** el proceso termina con un error que nombra los catálogos disponibles, entre ellos `tickets` y `prospeccion`
-
-### Requirement: Claim requerida declarada por el catálogo
-`servidor.claimRequerida` MUST ser una de las 7 claves de identidad. En HTTP, un token con esa claim vacía MUST rechazarse con 403, según el requisito "Token sin la identidad que exige el servidor" de `autenticacion-oauth`.
-
-#### Scenario: Catálogo que exige cliente
-- **GIVEN** un catálogo con `claimRequerida: "COD_CLIENTE"` y un token con `COD_CLIENTE` vacío
-- **WHEN** se usa en `/mcp`
-- **THEN** recibe 403 con un mensaje que nombra `COD_CLIENTE`
 
 ### Requirement: Identidad en stdio por variables
 En stdio, cada clave de identidad MUST tomarse de su variable (`MCP_COD_USUARIO`, `MCP_COD_VENDEDOR`, `MCP_COD_DESARROLLADOR`, `MCP_COD_PROVEEDOR`, `MCP_COD_CLIENTE`, `MCP_COD_EMPRESA`, `MCP_SECUENCIAL_EMPRESA`). Todas son opcionales salvo la de `claimRequerida`: sin ella, el proceso MUST terminar con un error que la nombre.

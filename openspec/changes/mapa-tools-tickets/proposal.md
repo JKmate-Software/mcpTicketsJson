@@ -63,7 +63,7 @@ Este change las registra y arma el **mapa completo de tools**: qué tools hay, q
 - **Base de datos:**
   - SP nuevos `PROC_MCP_*` y `PRV_MCP_*`;
   - se eliminan los 11 `_AG` de tickets;
-  - se modifica `SET_ASIGNACION_JK3` (columna de salida nueva, compatible hacia atrás: A CONFIRMAR con el responsable de la página de tickets).
+  - se modifica `SET_ASIGNACION_JK3` (columna de salida nueva, compatible hacia atrás; aprobado por el responsable de la página de tickets el 2026-12-05).
   - Cada SP se propone en el design de su etapa y no se aplica sin confirmación.
 - **Código:**
   - `src/catalogos/tickets/` se reescribe;

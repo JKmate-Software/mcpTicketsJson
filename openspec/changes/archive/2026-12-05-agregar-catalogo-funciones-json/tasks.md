@@ -55,4 +55,4 @@
 - [ ] 7.2 Test de integración `test/integracion/funciones.test.ts`: validar-funciones de demo y prospección, contexto de sesión, ausencia de fuga en un pool de una conexión (solo `FIREBIRD_*`), y login real con las tools procedure, webservice y `listar_catalogo` (con `PROSPECCION_PRUEBA_*`). La sanitización está cubierta por los tests unitarios. El test ya está escrito; falta correrlo con la base.
 - [ ] 7.3 Medir el costo de reescribir el contexto frente a una conexión exclusiva y anotarlo en el design (D6).
 - [ ] 7.4 Prueba manual con Claude Code sobre el catálogo de demostración por HTTP, incluida la edición de una descripción en caliente.
-- [ ] 7.5 Antes de archivar: archivar primero `agregar-mcp-prospeccion` y convertir en MODIFIED de `catalogos-servidor` el requisito "Selección del catálogo por archivo".
+- [x] 7.5 Antes de archivar: archivar primero `agregar-mcp-prospeccion` y convertir en MODIFIED de `catalogos-servidor` el requisito "Selección del catálogo por archivo".
