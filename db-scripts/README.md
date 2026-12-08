@@ -4,7 +4,7 @@ Scripts SQL de los cambios de base de datos que salen de changes de OpenSpec: cr
 
 Es el mismo patrón que usan `Jk3OpenSpec` y `Delphi` (`db-scripts/`), adaptado a este repo.
 
-**Relación con `db/`.** `db/procedimientos/` es el set de instalación de los SP que llama el servidor (hoy los `_AG`): la última versión de cada uno, en orden de ejecución (ver `db/README.md`). `db-scripts/` es el historial por change. Si un change crea, modifica o elimina uno de esos SP, el script pasa por `db-scripts/` y, una vez aplicado, `db/procedimientos/` se actualiza para reflejarlo.
+**Relación con `db/`.** `db/procedimientos/` es el set de instalación de los SP que llama el servidor (la capa `PROC_MCP_*` / `PRV_MCP_*`): la última versión de cada uno, en orden de ejecución (ver `db/README.md`). `db-scripts/` es el historial por change. Si un change crea, modifica o elimina uno de esos SP, el script pasa por `db-scripts/` y, una vez aplicado, `db/procedimientos/` se actualiza para reflejarlo.
 
 ## Estructura
 
