@@ -8,7 +8,10 @@
 import Firebird from 'node-firebird';
 import type { Config } from '../../src/config.js';
 import { crearAccesoFirebird, type AccesoDatos } from '../../src/db/firebird.js';
-import { listarTareas, listarTickets, obtenerTicket } from '../../src/catalogos/tickets/comunes/sp-tickets.js';
+import { buscarTareas, listarTickets, obtenerTicket } from '../../src/catalogos/tickets/comunes/sp-tickets.js';
+
+/** Estados abiertos de una tarea: con ticket, PROC_MCP_LIST_TAREAS ignora soloPendientes. */
+const ESTADOS_ABIERTOS = ['POR INICIAR', 'INICIADA', 'REABIERTO', 'FINALIZA DESARROLLO'];
 import type { Caso } from './casos.js';
 
 /** Más de esta cantidad, el verificador acepta el total en lugar de todos los ids (D8). */
@@ -159,6 +162,7 @@ export async function obtenerReferencia(base: BaseLectura, casos: Caso[], codUsu
   if (codDesarrollador === null) throw new Error(`El usuario ${codUsuario} no es desarrollador: no se pueden armar los casos de tareas`);
   const ref: VerdadReferencia = { codUsuario, codDesarrollador };
 
+  // Los PROC_MCP_* leen la identidad de USER_SESSION (PRV_MCP_SESION).
   await base.acceso.enTransaccion(async (sp) => {
     for (const caso of casos) {
       switch (caso.id) {
@@ -166,7 +170,7 @@ export async function obtenerReferencia(base: BaseLectura, casos: Caso[], codUsu
           const ticket = await obtenerTicket(sp, caso.ticketId);
           if (!ticket) throw new Error(`El ticket ${caso.ticketId} del caso ${caso.id} no existe`);
           const { filas: tareas } = await todas((limite, desplazamiento) =>
-            listarTareas(sp, { codReclamo: caso.ticketId, soloPendientes: true, limite, desplazamiento }),
+            buscarTareas(sp, { codReclamo: caso.ticketId, estados: ESTADOS_ABIERTOS, limite, desplazamiento }),
           );
           ref[caso.id] = {
             ticketId: caso.ticketId,
@@ -185,7 +189,7 @@ export async function obtenerReferencia(base: BaseLectura, casos: Caso[], codUsu
         }
         case 'mis-tareas-pendientes': {
           const { filas, total } = await todas((limite, desplazamiento) =>
-            listarTareas(sp, { codDesarrollador, soloPendientes: true, limite, desplazamiento }),
+            buscarTareas(sp, { codDesarrollador, soloPendientes: true, limite, desplazamiento }),
           );
           ref[caso.id] = { ids: filas.map((f) => f.COD_ASIGNACION_JK3), total };
           break;
@@ -197,7 +201,7 @@ export async function obtenerReferencia(base: BaseLectura, casos: Caso[], codUsu
         }
       }
     }
-  });
+  }, undefined, { contexto: { COD_USUARIO: String(codUsuario), COD_DESARROLLADOR: String(codDesarrollador) } });
 
   for (const caso of casos) {
     if (caso.id === 'crear-tarea') {

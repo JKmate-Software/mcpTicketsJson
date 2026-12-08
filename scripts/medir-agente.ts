@@ -7,6 +7,7 @@
  *   MCP_COD_USUARIO y FIREBIRD_*                          v2 (stdio) y verdad de referencia (solo lectura)
  *
  * Uso: npm run medir:agente -- [--repeticiones N] [--casos a,b] [--versiones v1,v2] [--tope-usd X]
+ *      npm run medir:agente -- --casos adm-derivar-y-asignar,...   (etapa 2: verificación manual)
  *      npm run medir:agente -- --solo-reporte [medicion/agente/corridas/<id>.jsonl]
  *
  * Registros completos (con textos) → medicion/agente/corridas/<id>.jsonl (fuera de git)
@@ -20,7 +21,7 @@ import { parseArgs } from 'node:util';
 import Anthropic from '@anthropic-ai/sdk';
 import { cargarConfig, codUsuarioStdio } from '../src/config.js';
 import { abrirBase, obtenerReferencia, type VerdadReferencia } from './agente/base.js';
-import { cargarCasos, CASOS_OBLIGATORIOS, type Caso, type IdCaso } from './agente/casos.js';
+import { cargarCasos, CASOS_MANUALES, CASOS_OBLIGATORIOS, esCasoManual, type Caso, type IdCaso } from './agente/casos.js';
 import { conectarV1, conectarV2, type Conexion } from './agente/conexion.js';
 import {
   CARPETA_AGENTE,
@@ -81,7 +82,7 @@ export function leerArgumentos(argv: string[]): Argumentos {
   };
   return {
     repeticiones: numero('repeticiones', values.repeticiones, true),
-    casos: lista('casos', values.casos, CASOS_OBLIGATORIOS),
+    casos: lista('casos', values.casos, [...CASOS_OBLIGATORIOS, ...CASOS_MANUALES]),
     versiones: lista('versiones', values.versiones, VERSIONES) ?? [...VERSIONES],
     topeUsd: numero('tope-usd', values['tope-usd'], false) ?? null,
     soloReporte: values['solo-reporte'] ? (positionals[0] ?? true) : null,
@@ -231,7 +232,8 @@ async function principal() {
   const conjunto = cargarCasos(await leerJson('casos.json'));
   const listas = cargarListasTools(await leerJson('tools.json'));
   const escrituraV2 = cargarEscrituraV2(await leerJson('escritura-v2.json'));
-  const casos = args.casos ? conjunto.casos.filter((c) => args.casos!.includes(c.id)) : conjunto.casos;
+  // Sin --casos corren los obligatorios; los de la etapa 2 se piden con --casos y la identidad de su actor (MCP_COD_*).
+  const casos = args.casos ? conjunto.casos.filter((c) => args.casos!.includes(c.id)) : conjunto.casos.filter((c) => !esCasoManual(c));
   const repeticiones = args.repeticiones ?? conjunto.repeticiones;
   const config = cargarConfig();
 

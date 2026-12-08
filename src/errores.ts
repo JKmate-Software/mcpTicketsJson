@@ -2,6 +2,10 @@ import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
 
 export const CODIGOS_ERROR = [
   'PARAMETRO_INVALIDO',
+  'NO_ENCONTRADO',
+  'SIN_ACCESO',
+  'SOLO_LECTURA',
+  'AMBIGUO',
   'TICKET_NO_ENCONTRADO',
   'NO_AUTORIZADO',
   'BASE_NO_DISPONIBLE',

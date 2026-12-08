@@ -62,6 +62,7 @@ export async function ejecutarTool<I, O>(
       duracionMs: Math.round(performance.now() - inicio),
       llamadasBase: medidor.llamadasBase,
       caracteresRespuesta: contarCaracteres(resultado),
+      ...(medidor.previsualizacion !== undefined ? { previsualizacion: medidor.previsualizacion } : {}),
       ...(codigoError ? { codigoError } : {}),
     },
     'Invocación de tool',

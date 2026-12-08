@@ -50,7 +50,7 @@ const CONFIG = {
   MCP_AUTH_APISECRET_TITULO: 'Clave',
 };
 
-const { acceso, llamadas } = accesoSimulado({ PROC_LIST_TICKETS_AG: listarTicketsSimulado(TICKETS) });
+const { acceso, llamadas } = accesoSimulado({ PROC_MCP_LIST_TICKETS: listarTicketsSimulado(TICKETS) });
 const registro = loggerEnMemoria();
 let servidor: Server;
 let base: string;
@@ -58,7 +58,7 @@ let base: string;
 async function levantar(config = CONFIG): Promise<{ servidor: Server; base: string }> {
   const app = crearAppHttp({
     config,
-    tools: [await toolDe('tickets', 'listar_tickets', { acceso, zonaHoraria: 'America/Argentina/Buenos_Aires' })],
+    tools: [await toolDe('tickets', 'buscar_tickets', { acceso, zonaHoraria: 'America/Argentina/Buenos_Aires' })],
     logger: registro.logger,
     credenciales,
     jwt,
@@ -344,9 +344,9 @@ describe('/mcp protegido con Bearer', () => {
       });
       await cliente.connect(transporte);
       const tools = await cliente.listTools();
-      expect(tools.tools.map((t) => t.name)).toEqual(['listar_tickets']);
+      expect(tools.tools.map((t) => t.name)).toEqual(['buscar_tickets']);
       const antes = llamadas.length;
-      await cliente.callTool({ name: 'listar_tickets', arguments: { asignadoA: 'yo' } });
+      await cliente.callTool({ name: 'buscar_tickets', arguments: { asignadoA: 'yo' } });
       await cliente.close();
       return llamadas.slice(antes).flatMap((l) => l.parametros);
     }

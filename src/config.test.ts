@@ -28,6 +28,37 @@ describe('cargarConfig: transporte', () => {
   });
 });
 
+describe('cargarConfig: horas dudosas', () => {
+  const stdio = { ...BASE, MCP_COD_USUARIO: '15169' };
+
+  it('MCP_HORAS_DUDOSAS_MAX_HORAS vale 10 por defecto y acepta otro valor', () => {
+    expect(cargarConfig(stdio).MCP_HORAS_DUDOSAS_MAX_HORAS).toBe(10);
+    expect(cargarConfig({ ...stdio, MCP_HORAS_DUDOSAS_MAX_HORAS: '' }).MCP_HORAS_DUDOSAS_MAX_HORAS).toBe(10);
+    expect(cargarConfig({ ...stdio, MCP_HORAS_DUDOSAS_MAX_HORAS: '8.5' }).MCP_HORAS_DUDOSAS_MAX_HORAS).toBe(8.5);
+  });
+
+  it('un umbral no positivo corta el arranque', () => {
+    expect(() => cargarConfig({ ...stdio, MCP_HORAS_DUDOSAS_MAX_HORAS: '0' })).toThrow(/MCP_HORAS_DUDOSAS_MAX_HORAS/);
+    expect(() => cargarConfig({ ...stdio, MCP_HORAS_DUDOSAS_MAX_HORAS: 'diez' })).toThrow(/MCP_HORAS_DUDOSAS_MAX_HORAS/);
+  });
+});
+
+describe('cargarConfig: presupuestos sin respuesta', () => {
+  const stdio = { ...BASE, MCP_COD_USUARIO: '15169' };
+
+  it('MCP_PRESUP_SIN_RESPUESTA_DIAS vale 10 por defecto y acepta otro valor', () => {
+    expect(cargarConfig(stdio).MCP_PRESUP_SIN_RESPUESTA_DIAS).toBe(10);
+    expect(cargarConfig({ ...stdio, MCP_PRESUP_SIN_RESPUESTA_DIAS: '' }).MCP_PRESUP_SIN_RESPUESTA_DIAS).toBe(10);
+    expect(cargarConfig({ ...stdio, MCP_PRESUP_SIN_RESPUESTA_DIAS: '15' }).MCP_PRESUP_SIN_RESPUESTA_DIAS).toBe(15);
+  });
+
+  it('un umbral no positivo o no entero corta el arranque', () => {
+    expect(() => cargarConfig({ ...stdio, MCP_PRESUP_SIN_RESPUESTA_DIAS: '0' })).toThrow(/MCP_PRESUP_SIN_RESPUESTA_DIAS/);
+    expect(() => cargarConfig({ ...stdio, MCP_PRESUP_SIN_RESPUESTA_DIAS: '-3' })).toThrow(/MCP_PRESUP_SIN_RESPUESTA_DIAS/);
+    expect(() => cargarConfig({ ...stdio, MCP_PRESUP_SIN_RESPUESTA_DIAS: '2.5' })).toThrow(/MCP_PRESUP_SIN_RESPUESTA_DIAS/);
+  });
+});
+
 describe('cargarConfig: inicio de sesión', () => {
   const http = { ...BASE, MCP_TRANSPORTE: 'http', MCP_JWT_SIGNING_KEY: 'secreto' };
 

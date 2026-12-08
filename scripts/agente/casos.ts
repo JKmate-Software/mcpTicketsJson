@@ -32,7 +32,69 @@ const prioridadMensaje = z.object({
   ...comun,
 });
 
-const caso = z.discriminatedUnion('id', [estadoTicket, misTicketsAgendados, misTareasPendientes, crearTarea, prioridadMensaje]);
+/**
+ * Casos de la etapa 2 de tickets (tarea 5.1 de tickets-etapa-2-administradora), copiados de
+ * docs/casos-de-uso/tickets-prompts.json. Sus criterios son cualitativos: no tienen verificador
+ * automático y la corrida queda marcada para revisar a mano (`manual`). `tool` es la tool de la v2
+ * que lo resuelve; `actor` dice con qué identidad hay que correrlo (el arnés usa la de MCP_COD_*).
+ */
+export const CASOS_ETAPA_2 = [
+  'adm-arranque-del-dia',
+  'adm-frenados-por-nosotros',
+  'adm-tickets-de-un-cliente',
+  'adm-recordatorio-presupuestos',
+  'adm-derivar-y-asignar',
+  'adm-proxima-accion-por-nombre',
+  'adm-cerrar-canal-externo',
+  'ger-quien-tiene-la-pelota',
+  'cli-que-espera-de-mi',
+] as const;
+
+/**
+ * Casos de la etapa 3 (tarea 5.1 de tickets-etapa-3-facturacion-metricas), también manuales:
+ * facturista, gerencia, líder de equipo y desarrollador. Los lid-* se miden cuando estén cargados
+ * los equipos internos con sus líderes.
+ */
+export const CASOS_ETAPA_3 = [
+  'fac-pendiente-de-facturar',
+  'fac-horas-cliente-periodo',
+  'fac-horas-no-facturables',
+  'fac-vincular-factura',
+  'ger-como-venimos',
+  'ger-tiempos-por-cliente',
+  'ger-sobrecarga',
+  'ger-ranking-clientes-horas',
+  'ger-horas-facturables-contra-no',
+  'ger-pedido-de-escritura',
+  'lid-throughput-semana',
+  'lid-estimado-vs-real',
+  'lid-cumplimiento-compromisos',
+  'lid-reaperturas',
+  'lid-tickets-contra-interno',
+  'lid-como-viene-una-persona',
+  'lid-evolucion-individual',
+  'lid-horas-sin-tipo-facturable',
+  'dev-mis-metricas',
+  'dev-metricas-de-otro',
+] as const;
+
+/** Casos sin verificador automático: los de las etapas 2 y 3. */
+export const CASOS_MANUALES = [...CASOS_ETAPA_2, ...CASOS_ETAPA_3] as const;
+
+const casoEtapa2 = z.object({
+  id: z.enum(CASOS_MANUALES),
+  tipo: z.enum(['lectura', 'escritura']),
+  actor: z.enum(['administradora', 'gerencia', 'cliente', 'facturista', 'lider', 'desarrollador']),
+  /** Tool (o tools, en orden) de la v2 que resuelve el caso. */
+  tool: z.union([z.string().min(1), z.array(z.string().min(1)).min(1)]),
+  ticketId: z.number().int().positive().optional(),
+  ...comun,
+});
+
+const caso = z.union([z.discriminatedUnion('id', [estadoTicket, misTicketsAgendados, misTareasPendientes, crearTarea, prioridadMensaje]), casoEtapa2]);
+
+/** true si el caso no tiene verificador automático (casos de las etapas 2 y 3). */
+export const esCasoManual = (c: Caso): c is z.infer<typeof casoEtapa2> => (CASOS_MANUALES as readonly string[]).includes(c.id);
 
 export const CASOS_OBLIGATORIOS = ['estado-ticket', 'mis-tickets-agendados', 'mis-tareas-pendientes', 'crear-tarea', 'prioridad-mensaje'] as const;
 

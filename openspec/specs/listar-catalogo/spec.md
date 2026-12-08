@@ -2,15 +2,15 @@
 
 ## Purpose
 
-`listar_catalogo` es una tool `compleja` genérica: su código se escribe una sola vez y cualquier catálogo (MCP) la reutiliza. Todas las tools de listado simple de opciones se declaran en el archivo de funciones como variantes agrupadas bajo ella (`procedure` o `webservice` con `"grupo": "listar_catalogo"`), y pasan por ese mismo código para ejecutarse y componer la salida. Así un catálogo de referencia nuevo se agrega con unas líneas de JSON. Es el equivalente de `tipo: "grupo"` de la v1.
+`listar_catalogo` es una tool genérica de tipo `agrupadora`: su motor se escribe una sola vez y cualquier catálogo (MCP) la reutiliza. Todas las tools de listado simple de opciones se declaran en el archivo de funciones como variantes agrupadas bajo ella (`procedure` o `webservice` con `"grupo": "listar_catalogo"`), y pasan por ese mismo código para ejecutarse y componer la salida. Así un catálogo de referencia nuevo se agrega con unas líneas de JSON. Es el equivalente de `tipo: "grupo"` de la v1.
 
 ## Requirements
 
 ### Requirement: Handler genérico declarado una vez
-El handler común `listar_catalogo` MUST estar disponible para cualquier catálogo. Se publica con una tool `compleja` (`"handler": "listar_catalogo"`) cuyo nombre, título y descripción salen del archivo. Sus variantes son las tools `procedure` o `webservice` con `grupo` igual al nombre de esa tool, y MUST NOT publicarse sueltas. Una tool con este handler sin variantes, o una variante cuyo grupo no existe, MUST invalidar el archivo.
+El motor genérico de `listar_catalogo` MUST estar disponible para cualquier catálogo. Se publica con una tool `"tipo": "agrupadora"` (ver `tool-agrupadora`) cuyo nombre, título y descripción salen del archivo. Sus variantes son las tools `procedure` o `webservice` con `grupo` igual al nombre de esa tool, y MUST NOT publicarse sueltas. Una agrupadora sin variantes, o una variante cuyo grupo no existe, MUST invalidar el archivo.
 
 #### Scenario: Catálogos agrupados
-- **GIVEN** una tool `listar_catalogo` con `handler: "listar_catalogo"` y las variantes `barrios`, `localidades` y `resultados`
+- **GIVEN** una tool `listar_catalogo` con `"tipo": "agrupadora"` y las variantes `barrios`, `localidades` y `resultados`
 - **WHEN** un cliente consulta `tools/list`
 - **THEN** aparece `listar_catalogo` y no aparece ninguna tool llamada `barrios`, `localidades` ni `resultados`
 

@@ -20,15 +20,30 @@ const CATALOGOS = {
 };
 
 describe('catálogos', () => {
-  it('default tickets: exactamente las 4 tools de antes', async () => {
+  it('default tickets: las tools del catálogo de tickets, en orden', async () => {
     const ruta = rutaArchivoFunciones(cargarConfig({ FIREBIRD_DATABASE: 'x', MCP_COD_USUARIO: '1' }));
     expect(ruta).toBe(rutaCatalogo('tickets'));
     const { cliente } = await conectarCliente((await cargarCatalogo(ruta, deps())).tools);
     expect((await cliente.listTools()).tools.map((t) => t.name)).toEqual([
       'obtener_contexto_ticket',
-      'listar_tickets',
-      'listar_tareas',
+      'buscar_tickets',
+      'buscar_tareas',
+      'obtener_tarea',
       'resumir_tickets',
+      'listar_agenda',
+      'listar_horas',
+      'resumir_horas',
+      'metricas_tareas',
+      'metricas_tickets',
+      'listar_presupuestos',
+      'resolver_nombre',
+      'crear_tarea',
+      'modificar_tarea',
+      'registrar_avance_tarea',
+      'actualizar_ticket',
+      'crear_ticket',
+      'vincular_factura',
+      'guardar_evento',
     ]);
   });
 

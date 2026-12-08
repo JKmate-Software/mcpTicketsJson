@@ -58,6 +58,11 @@ export function aFecha(reloj: Date): string {
   return `${reloj.getUTCFullYear()}-${dos(reloj.getUTCMonth() + 1)}-${dos(reloj.getUTCDate())}`;
 }
 
+/** Reloj de la base → 'AAAA-MM-DD HH:mm:ss', para volver a pasarlo como parámetro TIMESTAMP de un SP. */
+export function aTextoBase(reloj: Date): string {
+  return `${aFecha(reloj)} ${dos(reloj.getUTCHours())}:${dos(reloj.getUTCMinutes())}:${dos(reloj.getUTCSeconds())}`;
+}
+
 /** ISO 8601 con offset. Los milisegundos solo aparecen si no son cero. */
 export function aFechaHoraIso(reloj: Date | string, zona: string): string {
   const r = typeof reloj === 'string' ? relojDesdeTexto(reloj) : reloj;

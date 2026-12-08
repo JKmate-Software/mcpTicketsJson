@@ -77,7 +77,7 @@ export function accesoSimulado(
   const contextos: { exclusiva: boolean; valores: Record<string, string> }[] = [];
   /** Escrituras confirmadas y deshechas (lo que vería la base). */
   const transacciones = { confirmadas: 0, deshechas: 0 };
-  // Los SP `_AG` de tickets traen RESULTADO/MENSAJE_ERROR; los de prospección no.
+  // Los SP `PROC_MCP_*` de tickets traen RESULTADO/MENSAJE_ERROR; los de prospección no.
   const contrato = opciones.contratoResultado ?? true;
   const ejecutar = (escritura: boolean, medidor?: { llamadasBase: number }) => async (nombre: string, parametros: ValorParametro[]) => {
     if (medidor) medidor.llamadasBase += 1;
@@ -87,14 +87,26 @@ export function accesoSimulado(
     const filas = manejador(parametros, conexionPool);
     return contrato ? filas.map((f) => ('RESULTADO' in f ? f : { RESULTADO: 1, MENSAJE_ERROR: '', ...f })) : filas;
   };
+  /** Carga el contexto de una transacción de tickets en la conexión del "pool" (como RDB$SET_CONTEXT). */
+  const cargarContexto = (contexto: Record<string, string | null> | undefined) => {
+    if (!contexto) return;
+    for (const [clave, valor] of Object.entries(contexto)) {
+      if (valor === null) conexionPool.delete(clave);
+      else conexionPool.set(clave, valor);
+    }
+    contextos.push({ exclusiva: false, valores: Object.fromEntries(conexionPool) });
+  };
   const acceso: AccesoDatos = {
-    async enTransaccion(trabajo, medidor) {
+    async enTransaccion(trabajo, medidor, opcionesTransaccion) {
+      cargarContexto(opcionesTransaccion?.contexto);
       return trabajo(ejecutar(false, medidor));
     },
-    async enTransaccionEscritura(trabajo, medidor) {
+    async enTransaccionEscritura(trabajo, medidor, opcionesEscritura) {
+      cargarContexto(opcionesEscritura?.contexto);
       try {
         const resultado = await trabajo(ejecutar(true, medidor));
-        transacciones.confirmadas++;
+        if (opcionesEscritura?.ensayo) transacciones.deshechas++;
+        else transacciones.confirmadas++;
         return resultado;
       } catch (error) {
         transacciones.deshechas++;

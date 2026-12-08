@@ -26,17 +26,35 @@ export interface OpcionesContexto {
   exclusiva?: boolean;
 }
 
+export interface OpcionesTransaccion {
+  /**
+   * Identidad a cargar en RDB$SET_CONTEXT('USER_SESSION', ...) antes de `trabajo`, en la misma
+   * transacción (la leen los `PROC_MCP_*` con `PRV_MCP_SESION`). Igual que en `OpcionesContexto`,
+   * se escriben todas las claves, con NULL las vacías. La sentencia no cuenta en el medidor.
+   */
+  contexto?: Record<string, string | null>;
+}
+
+export interface OpcionesEscritura extends OpcionesTransaccion {
+  /** Ensayo: la transacción se deshace siempre, aunque `trabajo` termine bien. */
+  ensayo?: boolean;
+}
+
+/** Cómo termina una transacción: lectura (commit sin efecto), escritura (commit real) o ensayo (rollback siempre). */
+type ModoTransaccion = 'lectura' | 'escritura' | 'ensayo';
+
 export interface AccesoDatos {
   /**
    * Ejecuta `trabajo` dentro de una única transacción de solo lectura (snapshot consistente).
    * Cada llamada a `ejecutarSp` suma 1 en `medidor.llamadasBase`.
    */
-  enTransaccion<T>(trabajo: (ejecutarSp: EjecutarSp) => Promise<T>, medidor?: Medidor): Promise<T>;
+  enTransaccion<T>(trabajo: (ejecutarSp: EjecutarSp) => Promise<T>, medidor?: Medidor, opciones?: OpcionesTransaccion): Promise<T>;
   /**
    * Igual que `enTransaccion`, pero de lectura-escritura (READ COMMITTED). Confirma si `trabajo`
-   * termina bien; si lanza (incluido un rechazo de negocio), deshace todo.
+   * termina bien; si lanza (incluido un rechazo de negocio), deshace todo. Con `ensayo`, ejecuta la
+   * escritura real y la deshace SIEMPRE, también cuando `trabajo` termina bien (previsualizar).
    */
-  enTransaccionEscritura<T>(trabajo: (ejecutarSp: EjecutarSp) => Promise<T>, medidor?: Medidor): Promise<T>;
+  enTransaccionEscritura<T>(trabajo: (ejecutarSp: EjecutarSp) => Promise<T>, medidor?: Medidor, opciones?: OpcionesEscritura): Promise<T>;
   /**
    * Transacción READ COMMITTED (de solo lectura salvo `escritura`) para las tools `procedure` y
    * `webservice`: primero carga el contexto de sesión en la misma conexión y después corre `trabajo`.
@@ -166,8 +184,12 @@ export function crearAccesoFirebird(
     }
   }
 
-  /** Confirma (o deshace si `trabajo` lanza). En escritura, un commit fallido es un error real. */
-  async function cerrarTransaccion<T>(tx: Firebird.Transaction, escritura: boolean, trabajo: () => Promise<T>): Promise<T> {
+  /**
+   * Confirma (o deshace si `trabajo` lanza). En escritura, un commit fallido es un error real. En
+   * ensayo se deshace siempre; un rollback fallido también es un error real (no se puede asegurar
+   * que no quedó nada grabado).
+   */
+  async function cerrarTransaccion<T>(tx: Firebird.Transaction, modo: ModoTransaccion, trabajo: () => Promise<T>): Promise<T> {
     let resultado: T;
     try {
       resultado = await trabajo();
@@ -175,7 +197,13 @@ export function crearAccesoFirebird(
       await tx.rollbackAsync().catch(() => undefined);
       throw error;
     }
-    if (escritura) {
+    if (modo === 'ensayo') {
+      try {
+        await tx.rollbackAsync();
+      } catch (error) {
+        throw traducir(error);
+      }
+    } else if (modo === 'escritura') {
       try {
         await tx.commitAsync();
       } catch (error) {
@@ -192,7 +220,13 @@ export function crearAccesoFirebird(
    * Lectura: REPEATABLE READ de solo lectura (snapshot consistente). Escritura: READ COMMITTED de
    * lectura-escritura, donde un commit fallido es un error real (no se puede informar éxito).
    */
-  async function transaccion<T>(escritura: boolean, trabajo: (ejecutarSp: EjecutarSp) => Promise<T>, medidor?: Medidor): Promise<T> {
+  async function transaccion<T>(
+    modo: ModoTransaccion,
+    trabajo: (ejecutarSp: EjecutarSp) => Promise<T>,
+    medidor?: Medidor,
+    contexto?: Record<string, string | null>,
+  ): Promise<T> {
+    const escritura = modo !== 'lectura';
     return conConexion(async (db) => {
       let tx: Firebird.Transaction;
       try {
@@ -203,6 +237,15 @@ export function crearAccesoFirebird(
         );
       } catch (error) {
         throw traducir(error);
+      }
+      const claves = Object.keys(contexto ?? {});
+      if (claves.length) {
+        try {
+          await tx.queryAsync(sqlContexto(claves), claves.map((c) => contexto?.[c] ?? null));
+        } catch (error) {
+          await tx.rollbackAsync().catch(() => undefined);
+          throw traducir(error);
+        }
       }
       const ejecutarSp: EjecutarSp = async (nombre, parametros) => {
         if (!NOMBRE_SP.test(nombre)) throw new Error(`Nombre de SP inválido: ${nombre}`);
@@ -216,7 +259,7 @@ export function crearAccesoFirebird(
           throw traducir(error);
         }
       };
-      return cerrarTransaccion(tx, escritura, () => trabajo(ejecutarSp));
+      return cerrarTransaccion(tx, modo, () => trabajo(ejecutarSp));
     });
   }
 
@@ -246,17 +289,17 @@ export function crearAccesoFirebird(
           throw traducir(error);
         }
       };
-      return cerrarTransaccion(tx, escritura, () => trabajo(ejecutarSql));
+      return cerrarTransaccion(tx, escritura ? 'escritura' : 'lectura', () => trabajo(ejecutarSql));
     });
   }
 
   return {
-    async enTransaccion(trabajo, medidor) {
-      return transaccion(false, trabajo, medidor);
+    async enTransaccion(trabajo, medidor, opcionesTransaccion) {
+      return transaccion('lectura', trabajo, medidor, opcionesTransaccion?.contexto);
     },
 
-    async enTransaccionEscritura(trabajo, medidor) {
-      return transaccion(true, trabajo, medidor);
+    async enTransaccionEscritura(trabajo, medidor, opcionesEscritura) {
+      return transaccion(opcionesEscritura?.ensayo ? 'ensayo' : 'escritura', trabajo, medidor, opcionesEscritura?.contexto);
     },
 
     async enTransaccionConContexto(opcionesContexto, trabajo, medidor) {

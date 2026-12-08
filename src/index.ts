@@ -97,6 +97,8 @@ async function principal() {
     zonaHoraria: config.ZONA_HORARIA_BASE,
     cache: new CacheCatalogos(config.MCP_BUSQUEDA_CACHE_MAX_FILAS),
     cacheWebserviceSegundos: config.MCP_WEBSERVICE_CACHE_SEGUNDOS,
+    horasDudosasMaxHoras: config.MCP_HORAS_DUDOSAS_MAX_HORAS,
+    presupSinRespuestaDias: config.MCP_PRESUP_SIN_RESPUESTA_DIAS,
   };
   const registro = await crearRegistroTools(rutaArchivoFunciones(config), (ruta) => cargarCatalogo(ruta, deps), logger);
   if (config.MCP_TRANSPORTE === 'http') await arrancarHttp(config, registro, logger, acceso);

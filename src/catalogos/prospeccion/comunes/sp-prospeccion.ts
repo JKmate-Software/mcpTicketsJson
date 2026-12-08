@@ -3,7 +3,7 @@ import type { EjecutarSp, ValorParametro } from '../../../db/firebird.js';
 /*
  * Procedures del CRM de prospección (verificados en SANTAROSA64_IA, design D3). Se llaman directo,
  * con el mismo SQL que el SSQL de METODOS_WEBSERVICES que usa la v1. Estos procedures no siguen el
- * contrato RESULTADO/MENSAJE_ERROR de los `_AG` de tickets: devuelven las filas tal cual.
+ * contrato RESULTADO/MENSAJE_ERROR de los `PROC_MCP_*` de tickets: devuelven las filas tal cual.
  * Fechas de resultado: "reloj" (Date). Fechas de parámetro: texto 'AAAA-MM-DD[ HH:mm:ss]'.
  */
 

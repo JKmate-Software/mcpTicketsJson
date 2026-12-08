@@ -1,6 +1,7 @@
+export { contextoDeSesion } from '../auth/sesion.js';
 import type { ToolAnnotations } from '@modelcontextprotocol/sdk/types.js';
 import { CLAVES_IDENTIDAD } from '../auth/jwt.js';
-import { claimsDeSesion, CLAVES_CONTEXTO, type Sesion } from '../auth/sesion.js';
+import { claimsDeSesion, contextoDeSesion, type Sesion } from '../auth/sesion.js';
 import { aplicarBusqueda, claveCache, type CampoBusqueda } from '../busqueda/catalogo.js';
 import type { EjecutarSql, Fila, ValorParametro } from '../db/firebird.js';
 import { ErrorTool } from '../errores.js';
@@ -56,11 +57,6 @@ function verificarRechazo(rechazo: ConfigRechazo | undefined, filas: readonly Fi
   throw new ErrorTool('OPERACION_RECHAZADA', mensaje || `La base rechazó la operación de ${tool} (${rechazo.columna} = ${String(valor ?? 'sin valor')}).`);
 }
 
-/** Contexto USER_SESSION de la invocación: todas las claves, NULL las vacías (borra lo que dejó otra sesión). */
-export function contextoDeSesion(sesion: Sesion): Record<string, string | null> {
-  const claims = claimsDeSesion(sesion);
-  return Object.fromEntries(CLAVES_CONTEXTO.map((c) => [c, claims[c] === '' ? null : claims[c]]));
-}
 
 /** Identidad para la clave de caché de búsqueda con alcance "usuario". */
 const identidad = (sesion: Sesion) => {

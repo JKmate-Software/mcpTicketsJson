@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
 import { serializeMessage } from '@modelcontextprotocol/sdk/shared/stdio.js';
-import { hayProcedimientosAg } from './integracion/base.js';
+import { hayProcedimientosMcp } from './integracion/base.js';
 
 const RAIZ = resolve(import.meta.dirname, '..');
 const TSX = resolve(RAIZ, 'node_modules/tsx/dist/cli.mjs');
@@ -36,10 +36,10 @@ describe('transporte stdio', () => {
   });
 });
 
-const hayAg = await hayProcedimientosAg();
+const hayMcp = await hayProcedimientosMcp();
 
-describe.skipIf(!hayAg)('sesión real por stdio (como la lanza Claude Desktop)', () => {
-  it('lista las 4 tools y resuelve el contexto del #74836 con la identidad del entorno', { timeout: 60_000 }, async () => {
+describe.skipIf(!hayMcp)('sesión real por stdio (como la lanza Claude Desktop)', () => {
+  it('lista las 19 tools y resuelve el contexto del #74836 con la identidad del entorno', { timeout: 60_000 }, async () => {
     const env = process.env;
     const transporte = new StdioClientTransport({
       command: process.execPath,
@@ -60,14 +60,34 @@ describe.skipIf(!hayAg)('sesión real por stdio (como la lanza Claude Desktop)',
     await cliente.connect(transporte);
     try {
       const { tools } = await cliente.listTools();
-      expect(tools.map((t) => t.name).sort()).toEqual(['listar_tareas', 'listar_tickets', 'obtener_contexto_ticket', 'resumir_tickets']);
+      expect(tools.map((t) => t.name).sort()).toEqual([
+        'actualizar_ticket',
+        'buscar_tareas',
+        'buscar_tickets',
+        'crear_tarea',
+        'crear_ticket',
+        'guardar_evento',
+        'listar_agenda',
+        'listar_horas',
+        'listar_presupuestos',
+        'metricas_tareas',
+        'metricas_tickets',
+        'modificar_tarea',
+        'obtener_contexto_ticket',
+        'obtener_tarea',
+        'registrar_avance_tarea',
+        'resolver_nombre',
+        'resumir_horas',
+        'resumir_tickets',
+        'vincular_factura',
+      ]);
 
       const contexto = await cliente.callTool({ name: 'obtener_contexto_ticket', arguments: { ticketId: 74836 } });
       expect(contexto.isError).toBeFalsy();
       expect(contexto.structuredContent).toMatchObject({ ticket: { id: 74836, asignadoA: { id: 15169 } } });
 
       // "yo" en tareas usa el desarrollador resuelto al arrancar (15169 → 100936)
-      const tareas = await cliente.callTool({ name: 'listar_tareas', arguments: { soloPendientes: false, limite: 5 } });
+      const tareas = await cliente.callTool({ name: 'buscar_tareas', arguments: { soloPendientes: false, limite: 5 } });
       expect(tareas.isError).toBeFalsy();
       const lista = (tareas.structuredContent as { tareas: { desarrollador: { id: number } | null }[] }).tareas;
       expect(lista.every((t) => t.desarrollador?.id === 100936)).toBe(true);

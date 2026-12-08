@@ -1,4 +1,5 @@
-import { afterAll, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, describe, expect, it, vi } from 'vitest';
+import Firebird from 'node-firebird';
 import { aFechaHoraIso } from '../mapeo/fecha.js';
 import { ErrorTool } from '../errores.js';
 import { crearAccesoFirebird, esBaseNoDisponible, relojDesdeDriver, sqlContexto, type AccesoDatos } from './firebird.js';
@@ -38,11 +39,65 @@ describe('db/firebird (unitario)', () => {
       },
       { connectTimeout: 2000 },
     );
-    const error = await acceso.enTransaccion((sp) => sp('PROC_GET_TICKET_AG', [1])).catch((e: unknown) => e);
+    const error = await acceso.enTransaccion((sp) => sp('PROC_MCP_GET_TICKET', [1])).catch((e: unknown) => e);
     expect(error).toBeInstanceOf(ErrorTool);
     expect((error as ErrorTool).codigo).toBe('BASE_NO_DISPONIBLE');
     expect((error as ErrorTool).message).not.toMatch(/127\.0\.0\.1|secreto|existe\.fdb/);
     await acceso.cerrar();
+  });
+});
+
+/** Pool de node-firebird simulado: cuenta cómo terminan las transacciones. */
+function poolSimulado() {
+  const transacciones = { confirmadas: 0, deshechas: 0 };
+  const tx = {
+    queryAsync: async () => [{ RESULTADO: 1 }],
+    commitAsync: async () => {
+      transacciones.confirmadas++;
+    },
+    rollbackAsync: async () => {
+      transacciones.deshechas++;
+    },
+  };
+  const db = { transactionAsync: async () => tx, detach: (cb: () => void) => cb() };
+  const pool = { on: () => undefined, getAsync: async () => db, destroyAsync: async () => undefined };
+  vi.spyOn(Firebird, 'pool').mockReturnValue(pool as unknown as ReturnType<typeof Firebird.pool>);
+  const acceso = crearAccesoFirebird({
+    FIREBIRD_HOST: '127.0.0.1',
+    FIREBIRD_PORT: 3050,
+    FIREBIRD_DATABASE: 'simulada.fdb',
+    FIREBIRD_USER: 'SYSDBA',
+    FIREBIRD_PASSWORD: undefined,
+    FIREBIRD_POOL_MAX: 1,
+  });
+  return { acceso, transacciones };
+}
+
+describe('db/firebird: modos de transacción de escritura', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('el ensayo ejecuta la escritura y siempre la deshace, aunque termine bien', async () => {
+    const { acceso, transacciones } = poolSimulado();
+    const filas = await acceso.enTransaccionEscritura((sp) => sp('PROC_MCP_INS_TAREA', [1]), undefined, { ensayo: true });
+    expect(filas).toEqual([{ RESULTADO: 1 }]);
+    expect(transacciones).toEqual({ confirmadas: 0, deshechas: 1 });
+  });
+
+  it('la escritura normal confirma', async () => {
+    const { acceso, transacciones } = poolSimulado();
+    await acceso.enTransaccionEscritura((sp) => sp('PROC_MCP_INS_TAREA', [1]));
+    expect(transacciones).toEqual({ confirmadas: 1, deshechas: 0 });
+  });
+
+  it('un error dentro del ensayo deshace una sola vez y se propaga', async () => {
+    const { acceso, transacciones } = poolSimulado();
+    const error = await acceso
+      .enTransaccionEscritura(async () => Promise.reject(new Error('rechazo')), undefined, { ensayo: true })
+      .catch((e: unknown) => e);
+    expect((error as Error).message).toBe('rechazo');
+    expect(transacciones).toEqual({ confirmadas: 0, deshechas: 1 });
   });
 });
 
@@ -93,7 +148,7 @@ describe.skipIf(!hayBase)('db/firebird (integración contra la base de desarroll
 
   it('la transacción es de solo lectura', async () => {
     const error = await acceso
-      .enTransaccion((sp) => sp('PROC_GET_INFO_TICKET_PORTAL', [74836]).then(() => sp('NO_EXISTE_SP_AG', [])))
+      .enTransaccion((sp) => sp('PROC_GET_INFO_TICKET_PORTAL', [74836]).then(() => sp('NO_EXISTE_SP', [])))
       .catch((e: unknown) => e);
     expect(error).toBeInstanceOf(Error);
   });

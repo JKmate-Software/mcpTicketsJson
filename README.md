@@ -1,13 +1,30 @@
 # mcp-tickets-json
 
-MCP de tickets de JKMate, versión 2. Reemplaza de a poco a `tickets-jkmate-mcp` (v1): en lugar de 23 tools que pasan tal cual la salida de stored procedures, expone **4 tools de lectura diseñadas para agentes**, que devuelven JSON tipado (`structuredContent` + `outputSchema`) y un resumen en texto.
+MCP de tickets de JKMate, versión 2. Reemplaza de a poco a `tickets-jkmate-mcp` (v1): en lugar de 23 tools que pasan tal cual la salida de stored procedures, expone **19 tools diseñadas para agentes** (12 de lectura y 7 de escritura), que devuelven JSON tipado (`structuredContent` + `outputSchema`) y un resumen en texto.
 
 | Tool | Para qué |
 |---|---|
 | `obtener_contexto_ticket` | Todo el contexto de un ticket en **una** llamada: detalle, historial compacto, tareas, agendas, presupuestos y adjuntos. |
-| `listar_tickets` | Listado liviano con filtros combinables, texto libre, paginación y total. |
-| `listar_tareas` | Tareas de desarrollo por desarrollador, responsable, ticket o estado. |
-| `resumir_tickets` | Conteos por estado, prioridad, sistema, cliente o asignado, calculados en la base. |
+| `buscar_tickets` | Listado liviano con filtros combinables (incluidas las colas de trabajo y de quién es la próxima acción), texto libre, paginación y total. |
+| `resumir_tickets` | Conteos por estado, prioridad, sistema, cliente, asignado, cola o próxima acción, calculados en la base. |
+| `obtener_tarea` | Una tarea por su número, con la descripción y los comentarios. |
+| `buscar_tareas` | Tareas de desarrollo por desarrollador, responsable, equipo, ticket, estado o situación (vencidas, estancadas, sin estimar). |
+| `resolver_nombre` | Candidatos con código y puntaje para un nombre de persona, desarrollador, cliente, próxima acción, tipo de tarea, columna del tablero o equipo. |
+| `listar_agenda` | Eventos de la agenda en un rango de días y disponibilidad de personas. |
+| `listar_horas` | Registros de horas con los dudosos marcados y los totales confiables y dudosos. |
+| `resumir_horas` | Horas agrupadas por cliente, desarrollador, tipo, artículo, facturable, con o sin ticket y/o mes, con las dudosas aparte y el desglose facturable / no facturable. |
+| `metricas_tareas` | Indicadores de tareas: terminadas, en curso, vencidas, horas, desvío de estimación, cumplimiento de compromisos y reaperturas, con el promedio del equipo. |
+| `metricas_tickets` | Entrantes, cerrados, abiertos y tiempos promedio de primera respuesta y de resolución, por cliente y/o mes. |
+| `listar_presupuestos` | Presupuestos pendientes de aprobación, aprobados sin factura o excedidos en horas. |
+| `crear_tarea` | Alta de una tarea, vinculada o no a un ticket. |
+| `modificar_tarea` | Cambio parcial de una tarea, incluido moverla en el tablero. |
+| `registrar_avance_tarea` | Comentario, cambio de estado y mensaje al cliente en una sola llamada. |
+| `actualizar_ticket` | Mensaje al cliente, nota interna, próxima acción, asignación y cierre de un ticket. |
+| `crear_ticket` | Alta de un ticket. |
+| `vincular_factura` | Vincula una factura a un ticket a facturar y lo deja FACTURADO. |
+| `guardar_evento` | Alta, cambio o baja de un evento de agenda de un ticket o de una tarea. |
+
+Las escrituras aceptan `previsualizar: true`: validan y muestran lo que grabarían, sin grabar nada (ver [Tools](#tools)). Los cambios respecto de la versión anterior y de la v1 están en [docs/migracion-etapa-1.md](docs/migracion-etapa-1.md).
 
 La especificación y las decisiones de diseño están en [`openspec/`](openspec/) (specs vigentes en `openspec/specs/`, changes en `openspec/changes/`).
 
@@ -16,7 +33,7 @@ El mismo proyecto publica también el **MCP de prospección** (CRM de vendedores
 ## Requisitos
 
 - Node.js 22 o superior.
-- Firebird 3 con la base de tickets y los SP `_AG` creados (scripts en [`db/`](db/README.md)).
+- Firebird 3 con la base de tickets y los SP `PROC_MCP_*` / `PRV_MCP_*` creados (scripts en [`db/`](db/README.md)).
 
 ## Usarlo desde Claude Desktop
 
@@ -49,7 +66,7 @@ El servidor es local y habla MCP por **stdio**: Claude Desktop lo lanza como pro
    }
    ```
 
-3. Reiniciá Claude Desktop. Las 4 tools aparecen bajo `tickets-v2`. Si no arranca, el motivo queda en el log del servidor (`%APPDATA%\Claude\logs\mcp-server-tickets-v2.log`).
+3. Reiniciá Claude Desktop. Las 19 tools aparecen bajo `tickets-v2`. Si no arranca, el motivo queda en el log del servidor (`%APPDATA%\Claude\logs\mcp-server-tickets-v2.log`).
 
 ## Configuración
 
@@ -105,7 +122,7 @@ Para agregarlo en Claude Code: `claude mcp add --transport http tickets-v2 http:
 
 | `MCP_CATALOGO` | `serverInfo.name` | Identidad requerida | Tools |
 |---|---|---|---|
-| `tickets` (default) | `mcp-tickets-json` | `COD_USUARIO` | Las 4 de lectura de arriba. |
+| `tickets` (default) | `mcp-tickets-json` | `COD_USUARIO` | Las 14 de arriba. |
 | `prospeccion` | `mcp-prospeccion-json` | `COD_VENDEDOR` | 11: `user_info`, `obtener_instrucciones`, `resumen_prospeccion`, `totales_resultado_prospeccion`, `buscar_prospectos_vendedor`, `agendas_prospectos_vendedor`, `historial_mensajes_prospecto`, `registrar_gestion_prospecto`, `registrar_prospecto`, `modificar_prospecto` y `listar_catalogo`. |
 
 ### Prospección
@@ -225,7 +242,7 @@ Las tools `procedure` y `webservice` responden `{ resultado: [filas] }` con las 
 | Qué | Dónde |
 |---|---|
 | Tools `procedure`, `webservice` y `agrupadora` | Solo en el archivo de funciones: no llevan código. |
-| Una tool compleja de un MCP | `src/catalogos/<mcp>/<handler>.ts`, donde `<mcp>` es el nombre de su archivo de funciones sin `-functions.json` (`tickets`, `prospeccion`). Un archivo por tool, con su test al lado (`<handler>.test.ts`). El nombre del archivo es el `handler` del JSON: kebab-case, igual que la tool (`listar_tickets` → `tickets/listar-tickets.ts`). |
+| Una tool compleja de un MCP | `src/catalogos/<mcp>/<handler>.ts`, donde `<mcp>` es el nombre de su archivo de funciones sin `-functions.json` (`tickets`, `prospeccion`). Un archivo por tool, con su test al lado (`<handler>.test.ts`). El nombre del archivo es el `handler` del JSON: kebab-case, igual que la tool (`buscar_tickets` → `tickets/buscar-tickets.ts`). |
 | Una tool compleja que sirve a cualquier MCP (`user-info`, `obtener-instrucciones`) | `src/catalogos/compartidas/<handler>.ts`. |
 | Lo que comparten las tools complejas de un MCP (procedures, esquemas, campos, mapeos, `completarSesion`) | `src/catalogos/<mcp>/comunes/` (`tickets/comunes/sp-tickets.ts`). Lo que compartan varios MCP, en `compartidas/comunes/`. |
 | El motor (carga del archivo, procedure, webservice, agrupadora, sanitización) | `src/funciones/` y `src/nucleo/`. |
@@ -275,7 +292,7 @@ npm run lint
 npm run typecheck
 ```
 
-Los tests de integración que usan los SP `_AG` se saltean solos mientras esos SP no existan en la base. El de inicio de sesión (`test/integracion/oauth.test.ts`) corre solo si además están `OAUTH_PRUEBA_APIKEY`, `OAUTH_PRUEBA_APISECRET` (vacía para un login sin clave) y, opcional, `OAUTH_PRUEBA_TIPO`. Usá una base de pruebas: nunca la de producción.
+Los tests de integración de tickets se saltean solos si la base no tiene los `PROC_MCP_*`. El de las escrituras (`test/integracion/escrituras-ensayo.test.ts`) corre solo con `MCP_PROBAR_ENSAYO=1`: invoca cada escritura con `previsualizar: true` y comprueba que no quedan filas nuevas. El de inicio de sesión (`test/integracion/oauth.test.ts`) corre solo si además están `OAUTH_PRUEBA_APIKEY`, `OAUTH_PRUEBA_APISECRET` (vacía para un login sin clave) y, opcional, `OAUTH_PRUEBA_TIPO`. Usá una base de pruebas: nunca la de producción.
 
 ## Medición v1 contra v2
 
@@ -291,7 +308,7 @@ Por cada ticket, la estrategia v1 es la que seguiría un agente: `detalle_ticket
 
 ## Medición con agente
 
-Mide el **tiempo y el costo** de un agente real (Claude Opus 5.5, effort `medium`, caché de prompts activo) resolviendo 5 pedidos habituales con la v1 y con la v2. Lo único que cambia entre las dos es la lista de tools. Los casos están en `medicion/agente/casos.json`: 3 de lectura (estado del #74836, mis tickets agendados y mis tareas pendientes) y 2 de escritura (crear una tarea, y subir la prioridad de un ticket con un mensaje).
+Mide el **tiempo y el costo** de un agente real (Claude Opus 5.5, effort `medium`, caché de prompts activo) resolviendo 5 pedidos habituales con la v1 y con la v2. Lo único que cambia entre las dos es la lista de tools. Los casos están en `medicion/agente/casos.json`: 3 de lectura (estado del #74836, mis tickets agendados y mis tareas pendientes) y 2 de escritura (crear una tarea, y subir la prioridad de un ticket con un mensaje). El archivo tiene además los 9 casos de la etapa 2 (`adm-*`, `ger-*`, `cli-*`) y los 20 de la etapa 3 (`fac-*`, `ger-*`, `lid-*`, `dev-*`), cada uno con la tool que lo resuelve y el actor con cuya identidad hay que correrlo. No tienen verificador automático (la corrida queda "revisar a mano"), no corren por defecto y se piden con `--casos`.
 
 **Ninguna escritura llega a la base.** El arnés intercepta las tools de escritura (`medicion/agente/tools.json`), valida los argumentos que armó el agente y responde con una plantilla tomada de una respuesta real (`medicion/agente/plantillas/`). Las tools de escritura de la v2 (`crear_tarea` y `actualizar_ticket`, con objetos compuestos) existen solo en el arnés (`medicion/agente/escritura-v2.json`).
 
@@ -348,47 +365,206 @@ El reporte queda en `medicion/agente/estimaciones/AAAA-MM-DD-HHmm.{json,md}`, co
 
 ## Tools
 
-Todas son de solo lectura (`readOnlyHint: true`). Las fechas salen en ISO 8601 con offset; los booleanos son `true`/`false`; las personas son `{ id, nombre }`. Los errores tienen siempre la forma `{ "error": { "codigo", "mensaje", "detalle"? } }`, con `codigo` igual a `PARAMETRO_INVALIDO`, `TICKET_NO_ENCONTRADO`, `NO_AUTORIZADO`, `BASE_NO_DISPONIBLE` o `ERROR_INTERNO`.
+Las fechas salen en ISO 8601 con offset (`fecha` sola: `AAAA-MM-DD`); los booleanos son `true`/`false`; las personas son `{ id, nombre }`. Los listados paginan con `limite` (20 por defecto, máximo 100) y `desplazamiento`, y devuelven `total`, `limite`, `desplazamiento` y `hayMas`.
 
-### `obtener_contexto_ticket`
+**Alcance por perfil.** La identidad sale siempre de la sesión. Un usuario interno ve todo; un desarrollador de cliente, los tickets de los clientes que atiende y las tareas suyas y de sus compañeros de equipo; un usuario de cliente, los tickets de su empresa, sin notas internas, sin tareas ni horas, y solo las agendas visibles para el cliente. Lo que está fuera del alcance responde `SIN_ACCESO` sin mostrar datos.
+
+**Nombres.** Los parámetros que nombran a alguien o algo (desarrollador, persona, cliente, próxima acción, tipo de tarea, columna del tablero, asistentes) aceptan el código, el nombre o `"yo"` donde corresponde. Un nombre con varias coincidencias responde `AMBIGUO` con los candidatos en `detalle.candidatos`; sin ninguna, `NO_ENCONTRADO`. `resolver_nombre` sirve para desambiguar antes.
+
+**Errores.** Tienen siempre la forma `{ "error": { "codigo", "mensaje", "detalle"? } }` con `isError: true`. El código sale del código estable que devuelve la base, nunca del texto:
+
+| `codigo` | Cuándo |
+|---|---|
+| `PARAMETRO_INVALIDO` | Un parámetro no cumple el esquema o la base lo rechaza (por ejemplo, un texto de más de 3000 caracteres). |
+| `NO_ENCONTRADO` | No existe lo pedido; `detalle.entidad` dice qué (`ticket`, `tarea`, `persona`, …). |
+| `SIN_ACCESO` | Existe pero está fuera del alcance de la sesión, o el perfil no tiene la capacidad (por ejemplo, un usuario de cliente con `notaInterna`). |
+| `SOLO_LECTURA` | El perfil puede ver el dato pero no modificarlo. |
+| `AMBIGUO` | Un nombre coincide con varios; los candidatos van en `detalle.candidatos`. |
+| `NO_AUTORIZADO` | No hay una sesión válida. |
+| `BASE_NO_DISPONIBLE` | La base no responde (sin detalles de conexión). |
+| `ERROR_INTERNO` | Cualquier otro error; el detalle queda en el log del servidor. |
+
+### Lectura
+
+Todas son de solo lectura (`readOnlyHint: true`).
+
+#### `obtener_contexto_ticket`
 
 ```json
 { "ticketId": 74836 }
 ```
 
-Opcionales: `soloVisibleCliente` (oculta las notas internas) y `limiteHistorial` (50 por defecto, máximo 200; si hay más, trae los movimientos más recientes y `totalHistorial` informa el total).
+Opcional: `limiteHistorial` (50 por defecto, máximo 200; si hay más, trae los movimientos más recientes y `totalHistorial` informa el total). La visibilidad del historial sale del perfil de la sesión, no de un parámetro.
 
 ```text
 Ticket #74836 "error al cargar asiento" — AGENDADO, prioridad CRITICA, asignado a Andres Pelaez. 5 movimientos, 0 tareas, 1 agenda, 0 presupuestos, 2 adjuntos.
 ```
 
-### `listar_tickets`
+#### `buscar_tickets`
 
 ```json
 { "asignadoA": "yo", "estados": ["AGENDADO", "EN TRÁMITE"], "texto": "asiento", "limite": 10 }
 ```
 
-Filtros: `estados`, `soloAbiertos` (`true` por defecto), `prioridades`, `sistema`, `asignadoA`, `agendadoA`, `clienteId`, `creadoDesde`/`creadoHasta` (`AAAA-MM-DD`), `texto` (en título y pedido normalizado, sin distinguir mayúsculas ni acentos) y `buscarEnMensajes`. Orden: `actualizacion` (por defecto), `creacion` o `agenda`. Paginación: `limite` (20 por defecto, máximo 100) y `desplazamiento`. Devuelve `total` y `hayMas`.
+Filtros: `estados`, `soloAbiertos` (`true` por defecto), `prioridades`, `sistema`, `asignadoA` y `agendadoA` (código de usuario, nombre o `"yo"`), `cliente` (nombre) o `clienteId`, `diasSinMovimiento`, `creadoDesde`/`creadoHasta`, `texto` (en título y pedido normalizado, sin distinguir mayúsculas ni acentos) y `buscarEnMensajes`. Orden: `actualizacion` (por defecto), `creacion` o `agenda`. Cada ticket trae `estado` y `resultado` (la próxima acción, el mismo campo que en el contexto), `cola` y `proximaAccionDe`.
 
-### `listar_tareas`
+**Colas de trabajo.** `colas` filtra por una o más de las 7 colas del dashboard de JK3: `paraRevisar`, `paraAgendar`, `paraEnviarPresupuesto`, `presupuestoSinRespuesta` (presupuesto pendiente con más días sin movimiento que `MCP_PRESUP_SIN_RESPUESTA_DIAS`), `esperandoConfirmacion`, `paraFacturar` y `cancelados`. Con `colas` se ignora `soloAbiertos`. `proximaAccionDe` (`equipo` o `cliente`) filtra por quién tiene la próxima acción de un ticket abierto. Las dos se calculan en la base con las macros de `CONFIGURACION_GENERAL` (ver [`db/README.md`](db/README.md)).
 
-```json
-{ "ticketId": 74703, "soloPendientes": false }
-```
-
-Filtros: `desarrollador`, `responsable` (código de desarrollador o `"yo"`), `ticketId`, `estados`, `soloPendientes` (`true` por defecto: excluye `FINALIZADA` y `ARCHIVADO`), `prioridad`, `creadaDesde`/`creadaHasta`, `incluirDescansos` e `incluirDescripcion`. Sin desarrollador, responsable ni ticket, trae las tareas propias.
-
-### `resumir_tickets`
+#### `resumir_tickets`
 
 ```json
 { "asignadoA": "yo", "agruparPor": ["estado", "prioridad"] }
 ```
 
-Acepta los mismos filtros que `listar_tickets` y `agruparPor` (`estado`, `prioridad`, `sistema`, `cliente`, `asignado`; por defecto los tres primeros). En `cliente` y `asignado` trae los 20 con más tickets y una fila con `clave: null` que acumula el resto (y los sin asignar).
+Acepta los mismos filtros que `buscar_tickets` y `agruparPor` (`estado`, `prioridad`, `sistema`, `cliente`, `asignado`, `cola`, `proximaAccionDe`; por defecto los tres primeros). En `cliente` y `asignado` trae los 20 con más tickets y una fila con `clave: null` que acumula el resto (y los sin asignar). `porCola` trae siempre las 7 colas (con `cantidad: 0` las vacías) más una fila `clave: null` con los que no están en ninguna, cada una con `antiguedadPromedioDias` y, salvo la última, los 3 tickets más antiguos (`masAntiguos`). `porProximaAccionDe` trae `equipo` y `cliente` con su antigüedad promedio, y `null` (cerrados) si hay alguno.
 
 ```text
 12 tickets abiertos. Por estado: AGENDADO 7, EN TRÁMITE 5. Por prioridad: BAJA 6, CRITICA 4, MEDIA 2.
 ```
+
+#### `obtener_tarea`
+
+```json
+{ "tareaId": 6459 }
+```
+
+La tarea con su `descripcion` y `comentarios` (del más viejo al más nuevo), aunque no sea tuya, si está en tu alcance. Opcional: `limiteComentarios` (50 por defecto, máximo 200; `totalComentarios` informa el total).
+
+#### `buscar_tareas`
+
+```json
+{ "ticketId": 74703, "soloPendientes": false }
+```
+
+Filtros: `desarrollador` y `responsable` (código, nombre o `"yo"`), `equipo`, `ticketId`, `estados`, `soloPendientes` (`true` por defecto: excluye `FINALIZADA` y `ARCHIVADO`), `enCurso`, `vencidas`, `estancadas` (días), `sinEstimar`, `prioridad`, `creadaDesde`/`creadaHasta`, `incluirDescansos` e `incluirDescripcion`. Sin desarrollador, responsable, equipo ni ticket, trae las tareas propias. No depende de a quién administrás en JK3.
+
+#### `resolver_nombre`
+
+```json
+{ "tipo": "desarrollador", "texto": "gustavo" }
+```
+
+`tipo`: `persona`, `desarrollador`, `cliente`, `proximaAccion`, `tipoTarea`, `columnaTablero` o `equipo` (equipos de desarrolladores activos; un desarrollador de cliente solo ve los que integra o lidera). Devuelve `candidatos` (`id`, `nombre`, `puntaje`: 1 nombre igual, 0,8 empieza con el texto, 0,5 lo contiene) y `total`. Opcional: `limite` (10 por defecto, máximo 50).
+
+#### `listar_agenda`
+
+```json
+{ "desde": "2026-12-10", "disponibilidad": { "desde": "2026-12-10T09:00:00-03:00", "hasta": "2026-12-10T11:00:00-03:00", "personas": ["yo", "Gustavo Oviedo"] } }
+```
+
+Filtros: `desde`, `hasta` (por defecto igual a `desde`), `persona` (por defecto `"yo"`), `cliente`, `ticketId` y `tareaId`. Con `disponibilidad` informa por persona si está libre y qué eventos la ocupan. Un usuario de cliente ve los eventos visibles de su empresa y no puede consultar disponibilidad.
+
+#### `listar_horas`
+
+```json
+{ "soloDudosas": true }
+```
+
+Filtros: `desde`, `hasta`, `desarrollador` (por defecto `"yo"`), `cliente`, `tareaId`, `soloDudosas` y `soloAbiertos`. Cada registro trae `esDudoso` y `motivoDuda`: `SIN_DETENER` (reloj abierto desde antes de hoy) o `DURACION_EXCESIVA` (más largo que `MCP_HORAS_DUDOSAS_MAX_HORAS`). `horasConfiables` y `horasDudosas` se calculan sobre todo el filtro, no solo la página.
+
+#### `resumir_horas`
+
+```json
+{ "desde": "2026-11-01", "hasta": "2026-11-30", "agruparPor": ["cliente"], "limite": 5 }
+```
+
+Filtros: `desde`, `hasta` (sin los dos, el mes en curso, informado en `periodo`), `cliente`, `desarrollador`, `equipo` y `ticketId`. `agruparPor`: `cliente`, `desarrollador`, `tipo`, `articulo`, `facturable` (también por motivo), `conTicket` y `mes`. Cuenta los mismos registros que `listar_horas`: las horas dudosas se informan aparte y nunca se suman a las confiables. Las confiables se desglosan en facturables (tarea con cliente y tipo con artículo) y no facturables por motivo (`sinArticulo`, `sinCliente`, `sinTarea`). Las tareas de descanso no cuentan. Con `limite`, el resto de los grupos se suma en `fueraDelLimite`. Un usuario de cliente recibe `SIN_ACCESO`.
+
+#### `metricas_tareas`
+
+```json
+{ "desarrollador": "Gustavo", "agruparPor": ["mes"], "desde": "2026-09-01" }
+```
+
+Filtros: `desde`, `hasta` (por defecto el mes en curso), `desarrollador` o `equipo` (excluyentes), `agruparPor` (`desarrollador`, `tipo`, `mes`) e `incluirReabiertas`. Da las terminadas en el período, en curso y vencidas (al momento de la consulta), horas confiables y dudosas, desvío entre horas estimadas y reales, cumplimiento de la fecha de compromiso y reaperturas (una tarea es reabierta si pasó por el estado REABIERTO en el período), cada uno con sobre cuántas tareas se calculó. Con `desarrollador`, cada indicador viene junto al promedio por integrante de sus equipos (`comparacion`). **Alcance:** un desarrollador ve solo sus métricas; un líder, las de los integrantes de sus equipos (de un equipo de cliente, solo las tareas de ese cliente); un administrador, las de todos. Fuera de eso responde `SIN_ACCESO`. Para las métricas de líder los equipos tienen que estar cargados en JK3 con su líder.
+
+#### `metricas_tickets`
+
+```json
+{ "agruparPor": ["mes"] }
+```
+
+Filtros: `desde`, `hasta`, `cliente` y `agruparPor` (`cliente`, `mes`). Sin período usa el mes en curso, o los tres últimos meses si se agrupa por mes (`periodoPorDefecto: true`). Da entrantes, cerrados (primer cierre; los cancelados aparte), abiertos al cierre del período y los tiempos promedio de primera respuesta (primer mensaje visible de un operador) y de resolución (hasta el primer cierre, sin cancelados), en horas corridas. Cuenta solo los tickets del alcance de la sesión; un usuario de cliente recibe `SIN_ACCESO`.
+
+#### `listar_presupuestos`
+
+```json
+{ "situacion": "pendientes", "antiguedadMinimaDias": 10 }
+```
+
+`situacion` (obligatoria): `pendientes` (sin aprobar ni rechazar; la antigüedad se cuenta desde la fecha del presupuesto), `aprobadosSinFactura` (aprobados y con el ticket sin factura vinculada; desde la aprobación) o `excedidos` (aprobados con más horas confiables que las presupuestadas, ordenados por porcentaje de exceso). Filtros: `cliente` (código o nombre), `ticketId` y `antiguedadMinimaDias`. Cada presupuesto trae el ticket, el cliente, el contacto del ticket, el comprobante, la fecha, el importe y la antigüedad. Con `incluirHoras` (siempre en `excedidos`) suma `horas` (presupuestadas, confiables y dudosas, con el criterio de `listar_horas`) y `exceso`. Es solo lectura: los recordatorios se mandan con `actualizar_ticket` (`mensajeAlCliente`). Un usuario de cliente recibe `SIN_ACCESO`.
+
+### Escritura
+
+Cada escritura corre en **una** transacción: si algo falla, no se graba nada. Los nombres se resuelven antes de abrirla, así que un `AMBIGUO` o un `NO_ENCONTRADO` no toca la base. Ninguna es idempotente. Annotations: `crear_tarea`, `crear_ticket` y `vincular_factura` tienen `destructiveHint: false`; las otras cuatro, `destructiveHint: true`.
+
+**`previsualizar`.** Toda escritura acepta `previsualizar: true`: ejecuta la escritura real y la deshace, así que responde con los mismos errores y el mismo resultado efectivo que la escritura real, sin dejar nada grabado. La respuesta trae `previsualizacion: true`, las personas y los catálogos ya resueltos y los textos exactos. En `crear_tarea` y `crear_ticket` el `id` es `null`. Las descripciones de las tools le piden al agente previsualizar antes de todo lo que ve el cliente y grabar solo con la confirmación del usuario. Un ensayo consume números de los generadores (quedan huecos en la numeración).
+
+#### `crear_tarea`
+
+```json
+{ "nombre": "Revisar error", "descripcion": "…", "desarrollador": "Gustavo Oviedo", "ticketId": 74836 }
+```
+
+Opcionales: `desarrollador` (por defecto `"yo"`), `ticketId`, `tipo`, `horasEstimadas`, `fechaCompromiso` y `prioridad`. La tarea queda en `POR INICIAR` y el creador es siempre la sesión. Responde `{ previsualizacion, tarea }`.
+
+#### `modificar_tarea`
+
+```json
+{ "tareaId": 6459, "columnaTablero": "en revisión" }
+```
+
+Cambia solo lo que se indica (al menos uno de `nombre`, `descripcion`, `desarrollador`, `tipo`, `horasEstimadas`, `fechaCompromiso`, `prioridad`, `estado` o `columnaTablero`). Mover en el tablero es cambiar el estado: `columnaTablero` acepta "por iniciar", "en curso", "reabierta", "en revisión", "terminada" y "archivada"; `posicion` ubica la tarjeta (0 = arriba). No vacía campos. Responde `{ previsualizacion, tarea, cambios }` con el estado efectivo.
+
+#### `registrar_avance_tarea`
+
+```json
+{ "tareaId": 6979, "comentario": "Cierre: …", "estado": "FINALIZADA", "mensajeAlCliente": "Ya está resuelto", "previsualizar": true }
+```
+
+Comentario interno, estado opcional y mensaje al cliente opcional (en el ticket de la tarea; exige que la tarea tenga ticket y la capacidad de mensajes al cliente). Un comentario repetido no se duplica: responde `yaExistia: true`. Responde `{ previsualizacion, comentario: { id, yaExistia }, estado, mensajeAlCliente }`.
+
+#### `actualizar_ticket`
+
+```json
+{ "ticketId": 75496, "proximaAccion": "para presupuestar", "asignarA": "Gustavo", "notaInterna": "Lo cotiza Gustavo" }
+```
+
+Al menos uno de `mensajeAlCliente`, `notaInterna` (hasta 3000 caracteres cada uno), `proximaAccion` (resultado por nombre o código), `asignarA` (operador por nombre, código o `"yo"`) y `cerrar` (`{ motivo, cancelado? }`), todo en una transacción. Próxima acción, asignación y cierre exigen la capacidad `gestionarTicket` (`SIN_ACCESO` si no está) y se graban con los SP de JK3:
+
+- `proximaAccion` solo acepta resultados activos que no cierran el ticket: para cerrar se usa `cerrar`, y PARA FACTURAR y FACTURADO se rechazan (`PARAMETRO_INVALIDO`).
+- `asignarA` solo acepta operadores activos (`PARAMETRO_INVALIDO` para un usuario de cliente).
+- `cerrar` sin `cancelado` deja el ticket PARA FACTURAR si tiene un presupuesto aprobado sin factura, y si no, finalizado. Con `cancelado: true` queda CANCELADO. En los dos casos las agendas del ticket quedan realizadas y el motivo queda como mensaje visible para el cliente. No se combina con `proximaAccion`, y un ticket ya cerrado o PARA FACTURAR responde `PARAMETRO_INVALIDO`.
+
+Un usuario de cliente solo puede dejar un mensaje en los tickets de su empresa. Responde `{ previsualizacion, ticket: { id, estado, resultado, asignadoA, cola, proximaAccionDe }, mensajeAlClienteId, notaInternaId, mensajeAlCliente, notaInterna, proximaAccion, asignarA, cierre }`.
+
+#### `crear_ticket`
+
+```json
+{ "titulo": "Error al facturar la propuesta 7718", "pedido": "…" }
+```
+
+`titulo` (hasta 100), `pedido` (hasta 3000), `cliente` (código o nombre; obligatorio salvo para un usuario de cliente, que crea para su empresa) y `sistema`. El ticket queda `NUEVO`, sin asignar y con próxima acción `PARA REVISAR`. Responde `{ previsualizacion, ticket: { id, titulo, estado, resultado, cliente } }`.
+
+#### `vincular_factura`
+
+```json
+{ "ticketId": 75420, "factura": "0002-00010208", "previsualizar": true }
+```
+
+`factura`: el comprobante completo (`A-0002-00010208`) o sin la letra. Solo considera facturas no anuladas: una orden de trabajo de horas o un presupuesto responden `NO_ENCONTRADO` con el motivo, y un número que coincide con varias facturas responde `AMBIGUO` con los candidatos (comprobante, cliente, fecha e importe) en `detalle.candidatos`. Exige la capacidad `facturar` ("Permite facturar" en el usuario de JK3): sin ella, `SIN_ACCESO`, o `SOLO_LECTURA` si el usuario no puede escribir nada. Un ticket ya finalizado o una factura ya vinculada a ese ticket responden `PARAMETRO_INVALIDO`. Graba con `PROC_ASOCIAR_FACTURA_TICKET` de JK3. Una factura de otro cliente se vincula igual y la respuesta trae `aviso: { codigo: "FACTURA_DE_OTRO_CLIENTE", clienteFactura, clienteTicket }`, también al previsualizar. Responde `{ previsualizacion, ticket: { id, estado, resultado, resultadoAnterior, cola, proximaAccionDe }, factura: { comprobante, cliente, fecha, importe }, aviso }`.
+
+#### `guardar_evento`
+
+```json
+{ "tareaId": 6459, "inicio": "2026-12-10T09:00:00-03:00", "fin": "2026-12-10T11:00:00-03:00", "asistentes": ["yo", "Gustavo Oviedo"] }
+```
+
+- **Alta:** `ticketId` o `tareaId` (uno solo), `inicio` y `fin` (o `todoElDia`), y opcionalmente `titulo` y `asistentes` (por defecto la sesión; el primero es el dueño). Un evento de ticket es visible para el cliente y deja el ticket agendado, salvo `interno: true`; uno de tarea es siempre interno.
+- **Cambio:** `eventoId` y solo lo que cambia (sin `asistentes` conserva los anteriores).
+- **Baja:** `eventoId` y `baja: true`. Un evento de ticket que ya dejó hitos se da de baja desde JK3.
+
+Responde `{ previsualizacion, evento, estadoTicket, superpuestos }`, donde `superpuestos` son los asistentes que ya tenían algo en ese horario.
 
 ## Estructura
 
@@ -401,7 +577,8 @@ src/
   funciones/            motor del archivo de funciones: esquema, carga de handlers por nombre, recarga,
                         tipos procedure y webservice, agrupadora y validar-funciones
   catalogos/            tools complejas, una carpeta por MCP (como su <mcp>-functions.json)
-    tickets/            sus 4 tools (<handler>.ts + test) y comunes/ (SP _AG, esquemas, filtros, completarSesion)
+    tickets/            sus 19 tools (<handler>.ts + test) y comunes/ (SP PROC_MCP_*, esquemas, filtros,
+                        resolver de nombres, escritura con previsualizar, completarSesion)
     prospeccion/        sus 9 tools y comunes/ (procedures, campos, registro)
     compartidas/        tools que sirven a cualquier MCP: user-info, obtener-instrucciones
   auth/                 sesión, JWT, credenciales (PROC_GET_AUTH_CREDENCIAL), login, Bearer

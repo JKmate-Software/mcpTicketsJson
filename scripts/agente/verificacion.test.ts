@@ -109,3 +109,10 @@ describe('caso 5: prioridad + mensaje', () => {
     expect(escritura(CASOS.prioridad, 'v1', [{ tool: 'agregar_mensaje_ticket', argumentos: { P_COD_RECLAMO: 74836, P_NUEVA_PRIORIDAD: 'ALTA', P_MENSAJE: 'x' } }]).exito).toBe(false);
   });
 });
+
+describe('casos de la etapa 2', () => {
+  it('no tienen verificador automático: quedan marcados para revisar a mano con su criterio', () => {
+    const caso: Caso = { id: 'ger-quien-tiene-la-pelota', tipo: 'lectura', actor: 'gerencia', tool: 'resumir_tickets', pedido: 'p', criterio: 'da las dos cantidades' };
+    expect(lectura(caso, 'Equipo: 40, cliente: 12.')).toEqual({ exito: false, manual: true, motivo: 'revisar a mano: da las dos cantidades' });
+  });
+});

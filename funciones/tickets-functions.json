@@ -11,15 +11,11 @@
       "nombre": "obtener_contexto_ticket",
       "titulo": "Contexto completo de un ticket",
       "handler": "obtener-contexto-ticket",
-      "descripcion": "Devuelve en una sola llamada todo el contexto de un ticket de JKMate: detalle, historial compacto (mensajes e hitos de sistema, del más viejo al más nuevo), tareas de desarrollo, agendas, presupuestos y lista de adjuntos (solo metadatos y URL). Usala para entender un ticket antes de responder o trabajar en él; no hace falta llamar a otras tools para lo mismo.",
+      "descripcion": "Devuelve en una sola llamada todo el contexto de un ticket de JKMate: detalle, historial compacto (mensajes e hitos de sistema, del más viejo al más nuevo), tareas de desarrollo, agendas, presupuestos y lista de adjuntos (solo metadatos y URL). Usala para entender un ticket antes de responder o trabajar en él; no hace falta llamar a otras tools para lo mismo. Alcance: un desarrollador de cliente ve los tickets de los clientes que atiende y un usuario de cliente, los de su empresa; en ese caso el historial y los adjuntos excluyen las notas internas, no hay tareas y solo aparecen las agendas visibles para el cliente. Un ticket fuera de tu alcance responde SIN_ACCESO sin mostrar sus datos.",
       "parametros": [
         {
           "nombre": "ticketId",
           "descripcion": "Número de ticket"
-        },
-        {
-          "nombre": "soloVisibleCliente",
-          "descripcion": "true = oculta del historial las notas internas que el cliente no ve"
         },
         {
           "nombre": "limiteHistorial",
@@ -29,10 +25,10 @@
     },
     {
       "tipo": "compleja",
-      "nombre": "listar_tickets",
+      "nombre": "buscar_tickets",
       "titulo": "Listar tickets",
-      "handler": "listar-tickets",
-      "descripcion": "Lista tickets de JKMate con filtros combinables (estados, prioridades, sistema, asignado, agendado, cliente, rango de creación y texto libre), paginado y con el total. Por defecto solo trae tickets abiertos, ordenados por última actualización. Cada elemento es liviano (sin mensajes ni pedido normalizado) e incluye la agenda más reciente y el estado del último presupuesto. Para el detalle de un ticket usá obtener_contexto_ticket; para conteos, resumir_tickets.",
+      "handler": "buscar-tickets",
+      "descripcion": "Lista tickets de JKMate con filtros combinables (estados, prioridades, sistema, asignado, agendado, cliente, rango de creación, texto libre, colas de trabajo y quién tiene la próxima acción), paginado y con el total. Por defecto solo trae tickets abiertos, ordenados por última actualización. Cada elemento es liviano (sin mensajes ni pedido normalizado) e incluye la agenda más reciente, el estado del último presupuesto, la cola de trabajo (paraRevisar, paraAgendar, paraEnviarPresupuesto, presupuestoSinRespuesta, esperandoConfirmacion, paraFacturar o cancelados; null si no está en ninguna) y proximaAccionDe (equipo o cliente; null si está cerrado). Para encontrar lo frenado por el equipo, combiná proximaAccionDe: equipo con diasSinMovimiento. Para el detalle de un ticket usá obtener_contexto_ticket; para conteos, resumir_tickets. Solo lista tickets de tu alcance: un desarrollador de cliente, los de los clientes que atiende; un usuario de cliente, los de su empresa (y la búsqueda en mensajes no mira las notas internas).",
       "parametros": [
         {
           "nombre": "estados",
@@ -44,11 +40,19 @@
         },
         {
           "nombre": "asignadoA",
-          "descripcion": "Usuario asignado (código de usuario) o \"yo\""
+          "descripcion": "Usuario asignado: código de usuario, nombre o \"yo\". Un nombre con varias coincidencias responde AMBIGUO con los candidatos"
         },
         {
           "nombre": "agendadoA",
-          "descripcion": "Usuario con alguna agenda en el ticket (código de usuario) o \"yo\""
+          "descripcion": "Usuario con alguna agenda en el ticket: código de usuario, nombre o \"yo\""
+        },
+        {
+          "nombre": "cliente",
+          "descripcion": "Nombre del cliente (alternativa a clienteId). Un nombre con varias coincidencias responde AMBIGUO con los candidatos"
+        },
+        {
+          "nombre": "diasSinMovimiento",
+          "descripcion": "Solo tickets sin movimientos hace al menos esa cantidad de días"
         },
         {
           "nombre": "creadoDesde",
@@ -67,6 +71,14 @@
           "descripcion": "Extiende 'texto' a los mensajes del historial (más lento)"
         },
         {
+          "nombre": "colas",
+          "descripcion": "Tickets en alguna de estas colas de trabajo (OR entre valores). Si se indica, se ignora soloAbiertos, como con estados"
+        },
+        {
+          "nombre": "proximaAccionDe",
+          "descripcion": "Tickets cuya próxima acción la tiene el equipo o el cliente (los cerrados no tienen)"
+        },
+        {
           "nombre": "orden",
           "descripcion": "'actualizacion' y 'creacion': la fecha más reciente primero. 'agenda': por fecha de proximaAgenda ascendente (la más antigua primero, incluidas las vencidas); los tickets sin agenda van al final"
         }
@@ -74,22 +86,26 @@
     },
     {
       "tipo": "compleja",
-      "nombre": "listar_tareas",
-      "titulo": "Listar tareas de desarrollo",
-      "handler": "listar-tareas",
-      "descripcion": "Lista tareas de desarrollo (asignaciones de JK3) filtrando por desarrollador asignado, responsable, ticket, estados, prioridad y fecha de creación, paginado y con el total. Sin desarrollador, responsable ni ticket, devuelve las tareas del usuario de la sesión. Por defecto solo pendientes (excluye FINALIZADA y ARCHIVADO) y sin la descripción completa (pedila con incluirDescripcion).",
+      "nombre": "buscar_tareas",
+      "titulo": "Buscar tareas de desarrollo",
+      "handler": "buscar-tareas",
+      "descripcion": "Lista tareas de desarrollo (asignaciones de JK3) filtrando por desarrollador asignado, responsable, equipo, ticket, estados y situación (en curso, vencidas, estancadas, sin estimar), paginado y con el total. Sin desarrollador, responsable, equipo ni ticket, devuelve las tareas del usuario de la sesión. Por defecto solo pendientes (excluye FINALIZADA y ARCHIVADO) y sin la descripción completa (pedila con incluirDescripcion). No depende de a quién administrás en JK3: ves todas las tareas de tu alcance. Para una tarea con su descripción y comentarios, usá obtener_tarea. Un desarrollador de cliente ve sus tareas y las de sus compañeros de equipo del cliente; un usuario de cliente no ve tareas.",
       "parametros": [
         {
           "nombre": "desarrollador",
-          "descripcion": "Desarrollador ASIGNADO (código de desarrollador) o \"yo\""
+          "descripcion": "Desarrollador ASIGNADO: código de desarrollador, nombre o \"yo\". Un nombre con varias coincidencias responde AMBIGUO con los candidatos"
         },
         {
           "nombre": "responsable",
-          "descripcion": "Desarrollador RESPONSABLE (supervisor) o \"yo\""
+          "descripcion": "Desarrollador RESPONSABLE (supervisor): código, nombre o \"yo\""
+        },
+        {
+          "nombre": "equipo",
+          "descripcion": "Nombre exacto del equipo (sin distinguir mayúsculas ni acentos): tareas de sus integrantes y su líder"
         },
         {
           "nombre": "ticketId",
-          "descripcion": "Número de ticket"
+          "descripcion": "Número de ticket: trae todas sus tareas, también las terminadas"
         },
         {
           "nombre": "estados",
@@ -97,7 +113,23 @@
         },
         {
           "nombre": "soloPendientes",
-          "descripcion": "Excluye FINALIZADA y ARCHIVADO"
+          "descripcion": "Excluye FINALIZADA y ARCHIVADO. Se ignora si se indica estados o ticketId"
+        },
+        {
+          "nombre": "enCurso",
+          "descripcion": "Solo tareas INICIADA o REABIERTO"
+        },
+        {
+          "nombre": "vencidas",
+          "descripcion": "Solo tareas abiertas con fecha de compromiso anterior a hoy"
+        },
+        {
+          "nombre": "estancadas",
+          "descripcion": "Tareas en curso sin horas ni comentarios hace al menos esa cantidad de días"
+        },
+        {
+          "nombre": "sinEstimar",
+          "descripcion": "Tareas abiertas sin horas estimadas o sin fecha de compromiso"
         },
         {
           "nombre": "creadaDesde",
@@ -111,10 +143,27 @@
     },
     {
       "tipo": "compleja",
+      "nombre": "obtener_tarea",
+      "titulo": "Obtener una tarea",
+      "handler": "obtener-tarea",
+      "descripcion": "Devuelve una tarea de desarrollo por su número, con la descripción completa y los comentarios (del más viejo al más nuevo), aunque no sea tuya, si está dentro de tu alcance. No pide desarrollador ni fechas. Usala cuando tenés el número de tarea; para buscar tareas, buscar_tareas. Una tarea fuera de tu alcance responde SIN_ACCESO; un usuario de cliente no puede ver tareas.",
+      "parametros": [
+        {
+          "nombre": "tareaId",
+          "descripcion": "Número de tarea"
+        },
+        {
+          "nombre": "limiteComentarios",
+          "descripcion": "Cantidad máxima de comentarios; si hay más, se devuelven los más recientes y totalComentarios informa el total"
+        }
+      ]
+    },
+    {
+      "tipo": "compleja",
       "nombre": "resumir_tickets",
       "titulo": "Resumir tickets",
       "handler": "resumir-tickets",
-      "descripcion": "Cuenta tickets de JKMate agrupados por estado, prioridad, sistema, cliente y/o asignado, con los mismos filtros que listar_tickets (por defecto solo abiertos). Los conteos se calculan en la base. En cliente y asignado devuelve los 20 con más tickets y una fila con clave null que acumula el resto (y los sin asignar). Usala para panoramas (\"¿cuántos tengo por estado?\") en lugar de listar.",
+      "descripcion": "Cuenta tickets de JKMate agrupados por estado, prioridad, sistema, cliente, asignado, cola de trabajo y/o quién tiene la próxima acción, con los mismos filtros que buscar_tickets (por defecto solo abiertos). Los conteos se calculan en la base. En cliente y asignado devuelve los 20 con más tickets y una fila con clave null que acumula el resto (y los sin asignar). Por cola devuelve siempre las 7 colas (también vacías) más una fila con clave null para los tickets sin cola, cada una con su antigüedad promedio en días sin movimiento y hasta 3 tickets más antiguos (masAntiguos): sirve para el arranque del día sin listar cola por cola. Usala para panoramas (\"¿cuántos tengo por estado?\") en lugar de listar. Cuenta solo los tickets de tu alcance, igual que buscar_tickets.",
       "parametros": [
         {
           "nombre": "estados",
@@ -126,11 +175,19 @@
         },
         {
           "nombre": "asignadoA",
-          "descripcion": "Usuario asignado (código de usuario) o \"yo\""
+          "descripcion": "Usuario asignado: código de usuario, nombre o \"yo\". Un nombre con varias coincidencias responde AMBIGUO con los candidatos"
         },
         {
           "nombre": "agendadoA",
-          "descripcion": "Usuario con alguna agenda en el ticket (código de usuario) o \"yo\""
+          "descripcion": "Usuario con alguna agenda en el ticket: código de usuario, nombre o \"yo\""
+        },
+        {
+          "nombre": "cliente",
+          "descripcion": "Nombre del cliente (alternativa a clienteId). Un nombre con varias coincidencias responde AMBIGUO con los candidatos"
+        },
+        {
+          "nombre": "diasSinMovimiento",
+          "descripcion": "Solo tickets sin movimientos hace al menos esa cantidad de días"
         },
         {
           "nombre": "creadoDesde",
@@ -147,6 +204,516 @@
         {
           "nombre": "buscarEnMensajes",
           "descripcion": "Extiende 'texto' a los mensajes del historial (más lento)"
+        },
+        {
+          "nombre": "colas",
+          "descripcion": "Tickets en alguna de estas colas de trabajo (OR entre valores). Si se indica, se ignora soloAbiertos, como con estados"
+        },
+        {
+          "nombre": "proximaAccionDe",
+          "descripcion": "Tickets cuya próxima acción la tiene el equipo o el cliente (los cerrados no tienen)"
+        }
+      ]
+    },
+    {
+      "tipo": "compleja",
+      "nombre": "listar_agenda",
+      "titulo": "Consultar la agenda",
+      "handler": "listar-agenda",
+      "descripcion": "Lista los eventos de la agenda de JK3 en un rango de días, con horario, asistentes, el ticket o la tarea vinculada, el cliente y si el cliente lo ve. Sin persona, ticket, tarea ni cliente, trae tu agenda. Con disponibilidad, además informa para cada persona si está libre en ese horario y qué eventos la ocupan. Un usuario de cliente ve solo los eventos visibles de los tickets de su empresa y no puede consultar disponibilidad.",
+      "parametros": [
+        {
+          "nombre": "desde",
+          "descripcion": "Primer día, AAAA-MM-DD"
+        },
+        {
+          "nombre": "hasta",
+          "descripcion": "Último día, AAAA-MM-DD, inclusive; por defecto, igual a desde"
+        },
+        {
+          "nombre": "persona",
+          "descripcion": "Eventos donde esa persona es asistente: código de usuario, nombre o \"yo\""
+        },
+        {
+          "nombre": "cliente",
+          "descripcion": "Código o nombre del cliente del ticket o de la tarea"
+        },
+        {
+          "nombre": "ticketId",
+          "descripcion": "Solo los eventos de ese ticket"
+        },
+        {
+          "nombre": "tareaId",
+          "descripcion": "Solo los eventos de esa tarea"
+        },
+        {
+          "nombre": "disponibilidad",
+          "descripcion": "Horario a revisar (desde y hasta: fecha y hora ISO 8601) y personas (códigos de usuario, nombres o \"yo\")"
+        }
+      ]
+    },
+    {
+      "tipo": "compleja",
+      "nombre": "listar_horas",
+      "titulo": "Consultar registros de horas",
+      "handler": "listar-horas",
+      "descripcion": "Lista los registros de horas (relojes) de JK3 con desarrollador, tarea, ticket, cliente, inicio, fin y duración, y marca los dudosos con su motivo: SIN_DETENER (reloj abierto desde antes de hoy) o DURACION_EXCESIVA (cerrado y más largo que el umbral configurado). Informa las horas confiables y las dudosas por separado, calculadas sobre todos los registros del filtro. Sin desarrollador, cliente ni tarea, trae tus registros. Usala para revisar relojes abiertos o dudosos y las horas cargadas en un período; un usuario de cliente no puede consultar horas.",
+      "parametros": [
+        {
+          "nombre": "desde",
+          "descripcion": "Primer día del período (sobre el inicio del registro), AAAA-MM-DD"
+        },
+        {
+          "nombre": "hasta",
+          "descripcion": "Último día del período, AAAA-MM-DD, inclusive"
+        },
+        {
+          "nombre": "desarrollador",
+          "descripcion": "Código de desarrollador, nombre o \"yo\"; por defecto \"yo\" si no se indica cliente ni tarea"
+        },
+        {
+          "nombre": "cliente",
+          "descripcion": "Código o nombre del cliente de la tarea (o de su ticket)"
+        },
+        {
+          "nombre": "tareaId",
+          "descripcion": "Solo los registros de esa tarea"
+        },
+        {
+          "nombre": "soloDudosas",
+          "descripcion": "Solo los registros dudosos"
+        },
+        {
+          "nombre": "soloAbiertos",
+          "descripcion": "Solo los relojes sin detener (sin fin), también los de hoy"
+        }
+      ]
+    },
+    {
+      "tipo": "compleja",
+      "nombre": "resumir_horas",
+      "titulo": "Resumir horas registradas",
+      "handler": "resumir-horas",
+      "descripcion": "Resume las horas registradas de JK3 agrupadas por cliente, desarrollador, tipo de tarea, artículo, facturable, con o sin ticket y/o mes, con los totales calculados en la base. Separa las horas confiables de las dudosas (relojes sin detener o más largos que el umbral configurado): las dudosas se informan aparte y nunca se suman a las confiables. Desglosa las confiables en facturables (tarea con cliente y tipo con artículo) y no facturables por motivo (sinArticulo, sinCliente, sinTarea). Las horas de tareas de descanso no cuentan en ningún total. Sin desde ni hasta usa el mes en curso y lo informa en periodo. Con limite devuelve solo los primeros grupos por horas confiables y suma el resto en fueraDelLimite. Usala para facturar, para rankings de clientes o desarrolladores y para controlar horas sin artículo; para ver los registros uno por uno, listar_horas. Cuenta los mismos registros que listar_horas; un usuario de cliente no puede consultar horas.",
+      "parametros": [
+        {
+          "nombre": "desde",
+          "descripcion": "Primer día del período (sobre el inicio del registro), AAAA-MM-DD; sin desde ni hasta, el mes en curso"
+        },
+        {
+          "nombre": "hasta",
+          "descripcion": "Último día del período, AAAA-MM-DD, inclusive"
+        },
+        {
+          "nombre": "cliente",
+          "descripcion": "Código o nombre del cliente de la tarea (o de su ticket)"
+        },
+        {
+          "nombre": "desarrollador",
+          "descripcion": "Código de desarrollador, nombre o \"yo\""
+        },
+        {
+          "nombre": "equipo",
+          "descripcion": "Código o nombre del equipo: las horas de sus integrantes (si el equipo es de un cliente, solo las de ese cliente)"
+        },
+        {
+          "nombre": "ticketId",
+          "descripcion": "Solo las horas de las tareas de ese ticket"
+        },
+        {
+          "nombre": "agruparPor",
+          "descripcion": "Dimensiones de los grupos, sin repetir; vacío trae solo los totales. facturable agrupa también por motivo de no facturable"
+        },
+        {
+          "nombre": "limite",
+          "descripcion": "Cantidad máxima de grupos, los de más horas confiables; el resto va a fueraDelLimite"
+        }
+      ]
+    },
+    {
+      "tipo": "compleja",
+      "nombre": "metricas_tareas",
+      "titulo": "Métricas de tareas de desarrollo",
+      "handler": "metricas-tareas",
+      "descripcion": "Indicadores de las tareas de desarrollo de JK3 en un período: terminadas (fecha de fin en el período), en curso y vencidas (al momento de la consulta), horas confiables y dudosas por separado (las dudosas nunca se suman), desvío entre horas estimadas y reales, cumplimiento de la fecha de compromiso y reaperturas. El desvío y el cumplimiento informan sobre cuántas tareas se calcularon y cuántas quedaron afuera (sin estimación, sin compromiso). Las tareas de descanso no cuentan. Agrupa por desarrollador, tipo y/o mes. Con desarrollador, cada indicador viene junto al promedio por integrante de sus equipos (comparacion); si no hay, comparacion es null y motivoSinComparacion dice por qué. Quién ve qué: un desarrollador ve solo sus propias métricas; un líder, las de los integrantes de sus equipos (de un equipo de cliente, solo las tareas de ese cliente); un administrador, las de todos. Sin desarrollador ni equipo usa todo lo que la sesión puede ver. Pedir las métricas de alguien fuera de tu alcance responde SIN_ACCESO: en ese caso ofrecé revisar una tarea puntual con obtener_tarea o buscar_tareas en lugar de métricas. Sin desde ni hasta usa el mes en curso y lo informa en periodo.",
+      "parametros": [
+        {
+          "nombre": "desde",
+          "descripcion": "Primer día del período, AAAA-MM-DD; sin desde ni hasta, el mes en curso"
+        },
+        {
+          "nombre": "hasta",
+          "descripcion": "Último día del período, AAAA-MM-DD, inclusive"
+        },
+        {
+          "nombre": "desarrollador",
+          "descripcion": "Código de desarrollador, nombre o \"yo\" (siempre las propias); excluyente con equipo"
+        },
+        {
+          "nombre": "equipo",
+          "descripcion": "Código o nombre del equipo: las métricas de sus integrantes; excluyente con desarrollador"
+        },
+        {
+          "nombre": "agruparPor",
+          "descripcion": "Dimensiones de los grupos, sin repetir; vacío trae solo el total. Con mes, en curso y vencidas vienen solo en el total"
+        },
+        {
+          "nombre": "incluirReabiertas",
+          "descripcion": "Lista las tareas reabiertas del período (hasta 50) con desarrollador, ticket y fecha de la reapertura"
+        }
+      ]
+    },
+    {
+      "tipo": "compleja",
+      "nombre": "metricas_tickets",
+      "titulo": "Métricas de tickets",
+      "handler": "metricas-tickets",
+      "descripcion": "Indicadores de los tickets de JKMate en un período, sin listarlos: entrantes (creados en el período), cerrados (primer paso a finalizado, a facturar o esperando confirmación de cierre; los cancelados se informan aparte y también cuentan como cerrados), abiertos al cierre del período, tiempo promedio de primera respuesta (hasta el primer mensaje visible de un operador, sin cambios de estado automáticos ni notas internas) y de resolución (hasta el primer cierre, sin los cancelados), en horas corridas y con sobre cuántos tickets se calculó cada uno. Agrupa por cliente y/o mes (con mes, abiertos se toma al fin de cada mes y solo vienen los meses con movimiento). Sin desde ni hasta usa el mes en curso, o el mes en curso y los dos anteriores si se agrupa por mes, y lo informa en periodo y periodoPorDefecto. Cuenta solo los tickets de tu alcance, igual que buscar_tickets; un usuario de cliente no puede consultar métricas.",
+      "parametros": [
+        {
+          "nombre": "desde",
+          "descripcion": "Primer día del período, AAAA-MM-DD"
+        },
+        {
+          "nombre": "hasta",
+          "descripcion": "Último día del período, AAAA-MM-DD, inclusive"
+        },
+        {
+          "nombre": "cliente",
+          "descripcion": "Código o nombre del cliente"
+        },
+        {
+          "nombre": "agruparPor",
+          "descripcion": "Dimensiones de los grupos, sin repetir; vacío trae solo el total"
+        }
+      ]
+    },
+    {
+      "tipo": "compleja",
+      "nombre": "listar_presupuestos",
+      "titulo": "Listar presupuestos por situación",
+      "handler": "listar-presupuestos",
+      "descripcion": "Lista los presupuestos de los tickets de JKMate según lo que falta hacer con ellos: pendientes (sin aprobar ni rechazar, antigüedad desde su fecha), aprobadosSinFactura (aprobados de tickets sin factura vinculada; las órdenes de trabajo no cuentan como factura; antigüedad desde la aprobación) o excedidos (aprobados con más horas confiables cargadas que las presupuestadas). Cada elemento trae ticket, cliente, contacto del ticket, comprobante, fecha, estado, importe, fecha de aprobación y antigüedad en días; los más viejos primero (en excedidos, el mayor exceso primero). Con incluirHoras (siempre en excedidos) suma las horas presupuestadas, las confiables y las dudosas del ticket y el exceso. Solo consulta: no envía nada al cliente; un recordatorio se manda con actualizar_ticket (mensajeAlCliente). Solo ve los presupuestos de tickets de tu alcance; un usuario de cliente no puede consultarlos.",
+      "parametros": [
+        {
+          "nombre": "situacion",
+          "descripcion": "pendientes, aprobadosSinFactura o excedidos"
+        },
+        {
+          "nombre": "cliente",
+          "descripcion": "Código o nombre del cliente. Un nombre con varias coincidencias responde AMBIGUO con los candidatos"
+        },
+        {
+          "nombre": "ticketId",
+          "descripcion": "Solo los presupuestos de ese ticket"
+        },
+        {
+          "nombre": "antiguedadMinimaDias",
+          "descripcion": "Solo los que tienen al menos esa antigüedad en días (ej. 10 para los pendientes de más de 10 días)"
+        },
+        {
+          "nombre": "incluirHoras",
+          "descripcion": "Agrega horas presupuestadas, confiables y dudosas del ticket y el exceso (más lento). En excedidos siempre vienen"
+        }
+      ]
+    },
+    {
+      "tipo": "compleja",
+      "nombre": "resolver_nombre",
+      "titulo": "Resolver un nombre",
+      "handler": "resolver-nombre",
+      "descripcion": "Busca por nombre una persona, un desarrollador, un cliente, una próxima acción, un tipo de tarea, una columna del tablero o un equipo de desarrolladores, y devuelve los candidatos con su código y un puntaje (1 = nombre completo igual, 0,8 = empieza con el texto, 0,5 = lo contiene), sin distinguir mayúsculas ni acentos. Solo ve lo que está dentro de tu alcance. Usala para desambiguar antes de filtrar o escribir; las tools que reciben nombres ya los resuelven solas y responden AMBIGUO con los candidatos si hay más de uno. Un usuario de cliente solo encuentra personas de su empresa.",
+      "parametros": [
+        {
+          "nombre": "tipo",
+          "descripcion": "Qué se busca: persona (usuarios), desarrollador, cliente, proximaAccion, tipoTarea, columnaTablero o equipo (equipos de desarrolladores activos; un desarrollador de cliente solo ve los que integra o lidera)"
+        },
+        {
+          "nombre": "texto",
+          "descripcion": "Nombre o parte del nombre, al menos 2 caracteres"
+        },
+        {
+          "nombre": "limite",
+          "descripcion": "Cantidad máxima de candidatos (1 a 50); total informa todas las coincidencias"
+        }
+      ]
+    },
+    {
+      "tipo": "compleja",
+      "nombre": "crear_tarea",
+      "titulo": "Crear una tarea",
+      "handler": "crear-tarea",
+      "descripcion": "Crea una tarea de desarrollo (asignación de JK3) en POR INICIAR, vinculada o no a un ticket, y devuelve la tarea creada con su número. Sin desarrollador, la tarea es para vos. El creador es siempre el usuario de la sesión. Los nombres (desarrollador, tipo) se resuelven solos: con varias coincidencias responde AMBIGUO con los candidatos y no crea nada. Con previsualizar: true muestra la tarea que se crearía, con id null, sin grabar. Los textos no admiten caracteres fuera de Latin-1 (por ejemplo \"→\" o comillas tipográficas): la tool avisa cuáles. Requiere poder gestionar tareas; un usuario de cliente no puede crear tareas.",
+      "parametros": [
+        {
+          "nombre": "nombre",
+          "descripcion": "Título de la tarea, hasta 200 caracteres"
+        },
+        {
+          "nombre": "descripcion",
+          "descripcion": "Descripción completa de la tarea"
+        },
+        {
+          "nombre": "desarrollador",
+          "descripcion": "Desarrollador asignado: código, nombre o \"yo\"; por defecto, \"yo\""
+        },
+        {
+          "nombre": "ticketId",
+          "descripcion": "Número del ticket al que se vincula; tiene que estar a tu alcance"
+        },
+        {
+          "nombre": "tipo",
+          "descripcion": "Tipo de tarea: código o nombre"
+        },
+        {
+          "nombre": "horasEstimadas",
+          "descripcion": "Horas estimadas"
+        },
+        {
+          "nombre": "fechaCompromiso",
+          "descripcion": "Fecha de compromiso, AAAA-MM-DD"
+        },
+        {
+          "nombre": "prioridad",
+          "descripcion": "Prioridad de la tarea (entero; mayor = más prioritaria)"
+        },
+        {
+          "nombre": "previsualizar",
+          "descripcion": "true: valida y muestra lo que se grabaría, sin grabar nada"
+        }
+      ]
+    },
+    {
+      "tipo": "compleja",
+      "nombre": "modificar_tarea",
+      "titulo": "Modificar una tarea",
+      "handler": "modificar-tarea",
+      "descripcion": "Modifica una tarea de desarrollo: solo cambia los campos que indicás (al menos uno) y devuelve la tarea como quedó, con la lista de lo que cambió. Mover la tarjeta en el tablero es cambiar su estado: usá columnaTablero (\"por iniciar\", \"en curso\", \"reabierta\", \"en revisión\", \"terminada\", \"archivada\") o estado, no los dos, y posicion para ubicarla dentro de la columna. El estado de la respuesta es el efectivo: JK3 puede forzar otro (por ejemplo, FINALIZADA si el avance está al 100 %). Los nombres se resuelven solos; con varias coincidencias responde AMBIGUO y no cambia nada. Con previsualizar: true muestra cómo quedaría, sin grabar. No vacía campos. Requiere poder gestionar tareas y que la tarea esté a tu alcance.",
+      "parametros": [
+        {
+          "nombre": "tareaId",
+          "descripcion": "Número de la tarea"
+        },
+        {
+          "nombre": "nombre",
+          "descripcion": "Nuevo título de la tarea"
+        },
+        {
+          "nombre": "descripcion",
+          "descripcion": "Nueva descripción completa (reemplaza la anterior)"
+        },
+        {
+          "nombre": "desarrollador",
+          "descripcion": "Reasignar a otro desarrollador: código, nombre o \"yo\""
+        },
+        {
+          "nombre": "tipo",
+          "descripcion": "Tipo de tarea: código o nombre"
+        },
+        {
+          "nombre": "horasEstimadas",
+          "descripcion": "Horas estimadas"
+        },
+        {
+          "nombre": "fechaCompromiso",
+          "descripcion": "Fecha de compromiso, AAAA-MM-DD"
+        },
+        {
+          "nombre": "prioridad",
+          "descripcion": "Prioridad de la tarea (entero; mayor = más prioritaria)"
+        },
+        {
+          "nombre": "estado",
+          "descripcion": "Nuevo estado; alternativa a columnaTablero"
+        },
+        {
+          "nombre": "columnaTablero",
+          "descripcion": "Columna del tablero por nombre (o el nombre del estado); alternativa a estado"
+        },
+        {
+          "nombre": "posicion",
+          "descripcion": "Posición dentro de la columna, desde 0 (arriba); por defecto, arriba"
+        },
+        {
+          "nombre": "previsualizar",
+          "descripcion": "true: valida y muestra lo que se grabaría, sin grabar nada"
+        }
+      ]
+    },
+    {
+      "tipo": "compleja",
+      "nombre": "registrar_avance_tarea",
+      "titulo": "Registrar el avance de una tarea",
+      "handler": "registrar-avance-tarea",
+      "descripcion": "Registra el avance de una tarea en una sola llamada y una sola transacción: agrega un comentario, opcionalmente cambia el estado y opcionalmente deja un mensaje visible para el cliente en el ticket de la tarea. Si la tarea ya tiene un comentario con el mismo texto no lo duplica y responde yaExistia: true con su número. El estado de la respuesta es el efectivo. El mensaje al cliente exige que la tarea tenga ticket y que puedas enviar mensajes al cliente; si falta algo no se graba nada, tampoco el comentario. Antes de enviar un mensaje al cliente usá previsualizar: true para mostrar el texto exacto y su ticket, y grabá solo con la confirmación del usuario. Requiere poder gestionar tareas y que la tarea esté a tu alcance.",
+      "parametros": [
+        {
+          "nombre": "tareaId",
+          "descripcion": "Número de la tarea"
+        },
+        {
+          "nombre": "comentario",
+          "descripcion": "Comentario interno del avance (no lo ve el cliente)"
+        },
+        {
+          "nombre": "estado",
+          "descripcion": "Nuevo estado de la tarea, si cambia"
+        },
+        {
+          "nombre": "mensajeAlCliente",
+          "descripcion": "Mensaje visible para el cliente en el ticket de la tarea, hasta 3000 caracteres"
+        },
+        {
+          "nombre": "previsualizar",
+          "descripcion": "true: valida y muestra lo que se grabaría, sin grabar nada"
+        }
+      ]
+    },
+    {
+      "tipo": "compleja",
+      "nombre": "actualizar_ticket",
+      "titulo": "Actualizar un ticket: mensaje, nota, próxima acción, asignación o cierre",
+      "handler": "actualizar-ticket",
+      "descripcion": "Actualiza un ticket en una sola transacción: deja un mensaje visible para el cliente, una nota interna (no la ve el cliente), cambia la próxima acción, lo asigna a un operador o lo cierra. Devuelve el ticket como quedó (estado, próxima acción, cola, de quién es la próxima acción y asignado) con los números de lo grabado. Hace falta al menos un cambio; si uno falla, no se graba ninguno. Cada texto tiene un máximo de 3000 caracteres. La próxima acción y la persona se indican por nombre, sin códigos: si un nombre coincide con varios, responde AMBIGUO con los candidatos. Próxima acción, asignación y cierre requieren la capacidad gestionarTicket: si el usuario no la tiene (SIN_ACCESO), ofrecele dejar un mensaje o una nota en su lugar. Para cerrar se usa cerrar, no una próxima acción de cierre: sin cancelado, JKMate decide si queda para facturar (presupuesto aprobado sin factura) o finalizado; con cancelado: true queda CANCELADO. En los dos casos las agendas del ticket quedan realizadas, y el motivo lo ve el cliente. Antes de cerrar o cancelar, y antes de enviar un mensaje al cliente, usá previsualizar: true y mostrale al usuario el ticket, cómo quedaría y el texto exacto (motivo o mensaje); grabá solo con su confirmación. Un usuario de cliente solo puede responder con un mensaje en los tickets de su empresa.",
+      "parametros": [
+        {
+          "nombre": "ticketId",
+          "descripcion": "Número del ticket"
+        },
+        {
+          "nombre": "mensajeAlCliente",
+          "descripcion": "Mensaje visible para el cliente, hasta 3000 caracteres"
+        },
+        {
+          "nombre": "notaInterna",
+          "descripcion": "Nota interna que el cliente no ve, hasta 3000 caracteres"
+        },
+        {
+          "nombre": "proximaAccion",
+          "descripcion": "Próxima acción (resultado) por nombre, por ejemplo \"para presupuestar\", \"para agendar\" o \"esperando confirmación de cierre\". No acepta las de cierre ni PARA FACTURAR o FACTURADO: para cerrar usá cerrar. No se combina con cerrar"
+        },
+        {
+          "nombre": "asignarA",
+          "descripcion": "Operador al que se asigna el ticket, por nombre, código o \"yo\". Solo operadores activos"
+        },
+        {
+          "nombre": "cerrar",
+          "descripcion": "Cierra el ticket con un motivo, que ve el cliente"
+        },
+        {
+          "nombre": "cerrar.motivo",
+          "descripcion": "Motivo del cierre, hasta 3000 caracteres; queda como mensaje visible para el cliente"
+        },
+        {
+          "nombre": "cerrar.cancelado",
+          "descripcion": "true: el ticket queda CANCELADO (el cliente desistió), sin decidir facturación"
+        },
+        {
+          "nombre": "previsualizar",
+          "descripcion": "true: valida y muestra cómo quedaría el ticket, sin grabar nada"
+        }
+      ]
+    },
+    {
+      "tipo": "compleja",
+      "nombre": "crear_ticket",
+      "titulo": "Crear un ticket",
+      "handler": "crear-ticket",
+      "descripcion": "Crea un ticket nuevo, sin asignar y para revisar, con el pedido como primer mensaje, y devuelve su número, estado y próxima acción. Un usuario de cliente no indica cliente: el ticket queda para su empresa (si tiene varias, responde AMBIGUO con ellas). Un usuario interno o un desarrollador de cliente tiene que indicar el cliente, por código o nombre, dentro de su alcance. El pedido tiene un máximo de 3000 caracteres. Con previsualizar: true muestra el ticket que se crearía, con id null, sin grabar: usalo para confirmar el texto con el usuario antes de crearlo.",
+      "parametros": [
+        {
+          "nombre": "titulo",
+          "descripcion": "Título del ticket, hasta 100 caracteres"
+        },
+        {
+          "nombre": "pedido",
+          "descripcion": "Texto del pedido (primer mensaje del ticket), hasta 3000 caracteres"
+        },
+        {
+          "nombre": "cliente",
+          "descripcion": "Cliente del ticket: código o nombre. Obligatorio salvo para un usuario de cliente"
+        },
+        {
+          "nombre": "sistema",
+          "descripcion": "Sistema al que se refiere el ticket"
+        },
+        {
+          "nombre": "previsualizar",
+          "descripcion": "true: valida y muestra lo que se grabaría, sin grabar nada"
+        }
+      ]
+    },
+    {
+      "tipo": "compleja",
+      "nombre": "vincular_factura",
+      "titulo": "Vincular una factura a un ticket",
+      "handler": "vincular-factura",
+      "descripcion": "Vincula una factura de JKMate a un ticket a facturar y lo deja FACTURADO (sale de la cola a facturar). Acepta el comprobante completo (A-0002-00010208) o sin la letra (0002-00010208); solo considera facturas no anuladas, no órdenes de trabajo del registro de horas ni presupuestos. Si el número coincide con varias facturas responde AMBIGUO con los candidatos (comprobante, cliente, fecha e importe): pedile al usuario que elija y repetí con el comprobante completo. Devuelve el ticket como quedó (estado, resultado, resultado anterior y cola) y la factura con su cliente, fecha e importe. Si la factura es de otro cliente que el ticket se vincula igual y la respuesta trae el aviso FACTURA_DE_OTRO_CLIENTE con los dos clientes: no bloquea, pero mostralo. Antes de vincular usá previsualizar: true y mostrale al usuario el ticket, la factura, el cliente y el importe (y el aviso, si lo hay); vinculá solo con su confirmación. Requiere la capacidad facturar: sin ella responde SIN_ACCESO, o SOLO_LECTURA si el usuario no puede escribir nada. Un ticket ya finalizado o una factura ya vinculada a ese ticket responden PARAMETRO_INVALIDO.",
+      "parametros": [
+        {
+          "nombre": "ticketId",
+          "descripcion": "Número del ticket a facturar"
+        },
+        {
+          "nombre": "factura",
+          "descripcion": "Comprobante de la factura, con o sin la letra, por ejemplo A-0002-00010208 o 0002-00010208"
+        },
+        {
+          "nombre": "previsualizar",
+          "descripcion": "true: valida y muestra cómo quedaría el ticket y la factura, sin grabar nada"
+        }
+      ]
+    },
+    {
+      "tipo": "compleja",
+      "nombre": "guardar_evento",
+      "titulo": "Agendar, reprogramar o dar de baja un evento",
+      "handler": "guardar-evento",
+      "descripcion": "Agenda un evento vinculado a un ticket o a una tarea (exactamente uno), lo cambia o lo da de baja, y devuelve el evento como quedó, si lo ve el cliente y los asistentes que ya tenían algo en ese horario. Alta: ticketId o tareaId, inicio y fin (o todoElDia) y, opcionalmente, titulo y asistentes (por defecto, vos; el primero es el dueño del evento). Cambio: eventoId y solo lo que cambia (sin asistentes conserva los de antes). Baja: eventoId y baja: true; un evento de ticket que ya dejó hitos se da de baja desde JK3. Un evento de ticket es visible para el cliente y deja el ticket agendado, salvo interno: true; un evento de tarea es siempre interno. Antes de agendar una visita visible usá previsualizar: true para confirmar con el usuario. Agendar un ticket requiere gestionarTicket y una tarea, gestionarTareas; un usuario de cliente no puede agendar.",
+      "parametros": [
+        {
+          "nombre": "eventoId",
+          "descripcion": "Número del evento a cambiar o dar de baja"
+        },
+        {
+          "nombre": "ticketId",
+          "descripcion": "Ticket del evento nuevo; alternativa a tareaId"
+        },
+        {
+          "nombre": "tareaId",
+          "descripcion": "Tarea del evento nuevo; alternativa a ticketId"
+        },
+        {
+          "nombre": "inicio",
+          "descripcion": "Inicio, ISO 8601 con offset (ej. 2026-12-10T09:00:00-03:00)"
+        },
+        {
+          "nombre": "fin",
+          "descripcion": "Fin, ISO 8601 con offset; no puede ser anterior al inicio"
+        },
+        {
+          "nombre": "todoElDia",
+          "descripcion": "true: evento de todo el día"
+        },
+        {
+          "nombre": "titulo",
+          "descripcion": "Título; por defecto \"Ticket N: título\" o \"Tarea N: nombre\""
+        },
+        {
+          "nombre": "asistentes",
+          "descripcion": "Personas por código, nombre o \"yo\"; el primero es el dueño. En un cambio reemplaza a los anteriores"
+        },
+        {
+          "nombre": "interno",
+          "descripcion": "true: un evento de ticket que el cliente no ve y que no cambia el ticket"
+        },
+        {
+          "nombre": "baja",
+          "descripcion": "true: da de baja el evento indicado en eventoId"
+        },
+        {
+          "nombre": "previsualizar",
+          "descripcion": "true: valida y muestra lo que se grabaría, sin grabar nada"
         }
       ]
     }

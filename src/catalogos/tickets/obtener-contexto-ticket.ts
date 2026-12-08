@@ -1,18 +1,20 @@
 import { z } from 'zod';
 import {
+  buscarTareas,
   listarAdjuntosTicket,
-  listarAgendasTicket,
+  listarEventos,
   listarHistorial,
   listarPresupuestosTicket,
-  listarTareas,
   obtenerTicket,
+  parsearAsistentes,
   type FilaAdjunto,
-  type FilaAgenda,
+  type FilaEvento,
   type FilaHistorial,
   type FilaPresupuesto,
   type FilaTicket,
 } from './comunes/sp-tickets.js';
 import { ErrorTool } from '../../errores.js';
+import { ejecutarLectura } from './comunes/lectura.js';
 import { aFecha, aFechaHoraIso, aFechaHoraIsoONull } from '../../mapeo/fecha.js';
 import { aBooleano, aPersona, aRefNombre, aTextoONull, htmlATexto, omitirNulos, type Persona, type RefNombre } from '../../mapeo/valores.js';
 import type { DefinicionSinTextos } from '../../nucleo/definicion.js';
@@ -20,14 +22,16 @@ import { ANOTACIONES_LECTURA, conDefs, ref, refNullable, TIPOS_HITO } from './co
 import type { DependenciasFunciones, HandlerCompleja } from '../../funciones/tipos.js';
 import { mapearTarea, plural, type Tarea } from './comunes/mapeo-tickets.js';
 
-/** Máximo de tareas que se traen con el contexto (una página de PROC_LIST_TAREAS_AG). */
+/** Máximo de tareas y de eventos que se traen con el contexto (una página de 14 y de 15). */
 const LIMITE_TAREAS = 100;
+const LIMITE_EVENTOS = 100;
+/** Rango de PROC_MCP_LIST_AGENDA que cubre todas las agendas del ticket. */
+const RANGO_AGENDAS = { desde: '1900-01-01 00:00:00', hasta: '2200-01-01 00:00:00' } as const;
 const SIN_PERSONA: Persona = { id: 0, nombre: 'Sin usuario' };
 
 const entrada = z
   .object({
     ticketId: z.number().int().min(1),
-    soloVisibleCliente: z.boolean().default(false),
     limiteHistorial: z.number().int().min(1).max(200).default(50),
   })
   .strict();
@@ -148,15 +152,21 @@ export function mapearHistorial(filas: FilaHistorial[], zona: string): Movimient
   });
 }
 
-function mapearAgenda(f: FilaAgenda, zona: string): Agenda {
-  return {
+/**
+ * Un evento de PROC_MCP_LIST_AGENDA → un elemento de `agendas` por asistente, con el id del evento
+ * principal (como la versión anterior de la tool, que listaba el principal y las copias de cada asistente por separado).
+ * Sin asistentes, un solo elemento con "Sin usuario".
+ */
+export function mapearAgendas(f: FilaEvento, zona: string): Agenda[] {
+  const base = {
     id: f.COD_EVENTO,
     inicio: aFechaHoraIso(f.FECHA_EVENTO, zona),
     fin: aFechaHoraIsoONull(f.FECHA_HASTA, zona),
     todoElDia: aBooleano(f.TODO_DIA),
     realizada: aBooleano(f.REALIZADO),
-    usuario: aPersona(f.COD_USUARIO_AGENDA, f.USUARIO_AGENDA) ?? SIN_PERSONA,
   };
+  const asistentes = parsearAsistentes(f.ASISTENTES);
+  return (asistentes.length ? asistentes : [SIN_PERSONA]).map((usuario) => ({ ...base, usuario }));
 }
 
 function mapearPresupuesto(f: FilaPresupuesto, zona: string): Presupuesto {
@@ -208,7 +218,6 @@ export function crearObtenerContextoTicket({ acceso, zonaHoraria }: Dependencias
       type: 'object',
       properties: {
         ticketId: { type: 'integer', minimum: 1 },
-        soloVisibleCliente: { type: 'boolean', default: false },
         limiteHistorial: { type: 'integer', minimum: 1, maximum: 200, default: 50 },
       },
       required: ['ticketId'],
@@ -324,26 +333,26 @@ export function crearObtenerContextoTicket({ acceso, zonaHoraria }: Dependencias
 
     async ejecutar(args, ctx) {
       const id = args.ticketId;
-      const [ticket, historial, tareas, agendas, presupuestos, adjuntos] = await acceso.enTransaccion(
-        (sp) =>
-          Promise.all([
-            obtenerTicket(sp, id),
-            listarHistorial(sp, { codReclamo: id, soloVisibleCliente: args.soloVisibleCliente, limite: args.limiteHistorial }),
-            listarTareas(sp, { codReclamo: id, soloPendientes: false, limite: LIMITE_TAREAS, desplazamiento: 0 }),
-            listarAgendasTicket(sp, id),
-            listarPresupuestosTicket(sp, id),
-            listarAdjuntosTicket(sp, id),
-          ]),
-        ctx.medidor,
+      // El perfil de la sesión decide qué se ve (spec contexto-ticket): los SP 06 a 09 validan el
+      // ticket y el alcance; el 14 no devuelve tareas al perfil 2 y el 15 solo sus agendas visibles.
+      const [ticket, historial, tareas, eventos, presupuestos, adjuntos] = await ejecutarLectura(acceso, ctx, (sp) =>
+        Promise.all([
+          obtenerTicket(sp, id),
+          listarHistorial(sp, { codReclamo: id, limite: args.limiteHistorial }),
+          buscarTareas(sp, { codReclamo: id, soloPendientes: false, limite: LIMITE_TAREAS, desplazamiento: 0 }),
+          listarEventos(sp, { ...RANGO_AGENDAS, codReclamo: id, limite: LIMITE_EVENTOS, desplazamiento: 0 }),
+          listarPresupuestosTicket(sp, id),
+          listarAdjuntosTicket(sp, id),
+        ]),
       );
-      if (!ticket) throw new ErrorTool('TICKET_NO_ENCONTRADO', `El ticket ${id} no existe`);
+      if (!ticket) throw new ErrorTool('NO_ENCONTRADO', `El ticket ${id} no existe`, { entidad: 'ticket' });
 
       const datos: ContextoTicket = {
         ticket: mapearTicket(ticket, zonaHoraria),
         totalHistorial: historial[0]?.TOTAL ?? 0,
         historial: mapearHistorial(historial, zonaHoraria),
         tareas: tareas.map((t) => mapearTarea(t, zonaHoraria, true)),
-        agendas: agendas.map((a) => mapearAgenda(a, zonaHoraria)),
+        agendas: eventos.flatMap((e) => mapearAgendas(e, zonaHoraria)),
         presupuestos: presupuestos.map((p) => mapearPresupuesto(p, zonaHoraria)),
         adjuntos: adjuntos.map(mapearAdjunto),
       };

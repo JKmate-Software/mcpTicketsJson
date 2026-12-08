@@ -9,6 +9,8 @@ export type EsquemaJson = Record<string, unknown>;
 /** Cuenta las llamadas a la base que hace una invocación (va al evento de log). */
 export interface Medidor {
   llamadasBase: number;
+  /** Lo fija una tool de escritura: si la invocación fue una previsualización (va al evento de log). */
+  previsualizacion?: boolean;
 }
 
 export interface ContextoTool {

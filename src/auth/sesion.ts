@@ -35,6 +35,12 @@ export function claimsDeSesion(sesion: Sesion): Record<ClaveContexto, string> {
   return claims;
 }
 
+/** Identidad para RDB$SET_CONTEXT('USER_SESSION', ...): todas las claves, NULL las vacías. */
+export function contextoDeSesion(sesion: Sesion): Record<string, string | null> {
+  const claims = claimsDeSesion(sesion);
+  return Object.fromEntries(CLAVES_CONTEXTO.map((c) => [c, claims[c] === '' ? null : claims[c]]));
+}
+
 /**
  * COD_USUARIO para las tools que lo necesitan. El catálogo de tickets lo exige al arrancar (stdio) y
  * en cada token (http), así que no debería faltar nunca: si falta, es un error interno.

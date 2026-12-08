@@ -63,6 +63,22 @@ const esquemaConfig = z.object({
     z.coerce.number().int().min(0),
   ),
   ZONA_HORARIA_BASE: z.string().default('America/Argentina/Buenos_Aires'),
+  /**
+   * Horas a partir de las cuales un registro de horas cerrado es dudoso (DURACION_EXCESIVA en
+   * listar_horas). Provisorio: el valor definitivo lo confirma la facturista en la etapa 3.
+   */
+  MCP_HORAS_DUDOSAS_MAX_HORAS: z.preprocess(
+    (v) => (v === undefined || (typeof v === 'string' && v.trim() === '') ? 10 : v),
+    z.coerce.number().positive({ message: 'debe ser un número de horas mayor que 0' }),
+  ),
+  /**
+   * Días sin movimiento a partir de los cuales un presupuesto pendiente de aprobación entra en la cola
+   * presupuestoSinRespuesta (mismo criterio que el dashboard de JK3).
+   */
+  MCP_PRESUP_SIN_RESPUESTA_DIAS: z.preprocess(
+    (v) => (v === undefined || (typeof v === 'string' && v.trim() === '') ? 10 : v),
+    z.coerce.number().int().positive({ message: 'debe ser un número entero de días mayor que 0' }),
+  ),
 
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
   SEQ_URL: textoOpcional,

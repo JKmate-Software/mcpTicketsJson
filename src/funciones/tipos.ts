@@ -17,6 +17,10 @@ export interface DependenciasFunciones {
   cache: CacheCatalogos;
   /** Segundos que se reusa la definición de un método de webservice (MCP_WEBSERVICE_CACHE_SEGUNDOS). */
   cacheWebserviceSegundos?: number;
+  /** Horas a partir de las cuales un registro de horas cerrado es dudoso (MCP_HORAS_DUDOSAS_MAX_HORAS; por defecto 10). */
+  horasDudosasMaxHoras?: number;
+  /** Días a partir de los cuales un presupuesto pendiente entra en la cola presupuestoSinRespuesta (MCP_PRESUP_SIN_RESPUESTA_DIAS; por defecto 10). */
+  presupSinRespuestaDias?: number;
 }
 
 /** Una tool `procedure`/`webservice` ya construida, con su entrada del archivo (las variantes de un grupo). */

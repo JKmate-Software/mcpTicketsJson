@@ -8,7 +8,8 @@ El servidor corre en tu máquina: Claude Desktop lo lanza como proceso local y s
 
 - Node.js 22 o superior (`node -v` para verificarlo).
 - Claude Desktop instalado.
-- Acceso a la base de tickets en Firebird 3, con los SP `_AG` ya creados. En la base de testing `E:\Bases\CREAR_JK3_20261016.fdb` ya están. Para otra base, los scripts y el orden para aplicarlos están en [`db/README.md`](../db/README.md).
+- Acceso a la base de tickets en Firebird 3, con los SP `PROC_MCP_*` / `PRV_MCP_*` ya creados. En la base de desarrollo `crear` ya están. Para otra base, los scripts y el orden para aplicarlos están en [`db/README.md`](../db/README.md).
+- En `CONFIGURACION_GENERAL` de esa base, las macros que usan las colas, la próxima acción y el cierre de tickets, con valor: `COLREVISAR`, `COLAGENDAR`, `COLENVPRES`, `EST10DIAS`, `ESTCANCEL` y `TICKFACT` (de JK3 y flc), y `TICKCONFCI`, `ESTESPCLI` y `TICKCANCEL` (las da de alta el script 01 de `db-scripts/tickets-etapa-2-administradora/`). Si falta una, su cola queda vacía sin error. `TPORDNTRAB` (órdenes de trabajo, para `listar_presupuestos`) es opcional. La tabla y la consulta para verificarlas están en [`db/README.md`](../db/README.md#requisitos-de-la-base).
 - Tu `COD_USUARIO` de JKMate.
 
 ## 1. Compilar
@@ -72,6 +73,8 @@ En JSON las barras invertidas van dobles (`\\`), o podés usar barras normales (
 | `FIREBIRD_PASSWORD` | No | — | Contraseña de la base. |
 | `FIREBIRD_POOL_MAX` | No | `5` | Conexiones máximas a la base. |
 | `ZONA_HORARIA_BASE` | No | `America/Argentina/Buenos_Aires` | Zona horaria en la que la base guarda las fechas. |
+| `MCP_HORAS_DUDOSAS_MAX_HORAS` | No | `10` | Horas a partir de las cuales `listar_horas` marca un registro cerrado como dudoso (`DURACION_EXCESIVA`). Es provisorio: el valor definitivo se acuerda con facturación. |
+| `MCP_PRESUP_SIN_RESPUESTA_DIAS` | No | `10` | Días sin movimiento a partir de los cuales un ticket con el presupuesto pendiente de aprobación entra en la cola `presupuestoSinRespuesta` (`buscar_tickets`, `resumir_tickets`, `actualizar_ticket`). Es el mismo criterio que el dashboard de JK3. Entero mayor que 0. |
 | `LOG_LEVEL` | No | `info` | Nivel de log: `debug`, `info`, `warn` o `error`. |
 | `SEQ_URL`, `SEQ_API_KEY` | No | — | Si hay `SEQ_URL`, los logs también se envían a Seq. |
 
@@ -81,20 +84,36 @@ Cerrá Claude Desktop por completo, incluido el ícono de la bandeja del sistema
 
 ## 4. Verificar
 
-En el ícono de herramientas del chat tiene que aparecer `tickets-v2` con estas 4 tools:
+En el ícono de herramientas del chat tiene que aparecer `tickets-v2` con estas 19 tools:
 
 | Tool | Para qué |
 |---|---|
 | `obtener_contexto_ticket` | Todo el contexto de un ticket en una sola llamada. |
-| `listar_tickets` | Listado de tickets con filtros, texto libre y paginación. |
-| `listar_tareas` | Tareas de desarrollo por desarrollador, responsable o ticket. |
+| `buscar_tickets` | Listado de tickets con filtros, texto libre y paginación. |
 | `resumir_tickets` | Conteos por estado, prioridad, sistema, cliente o asignado. |
+| `obtener_tarea` | Una tarea con su descripción y comentarios. |
+| `buscar_tareas` | Tareas de desarrollo por desarrollador, responsable, equipo, ticket o situación. |
+| `resolver_nombre` | Candidatos para un nombre de persona, desarrollador, cliente, equipo, etc. |
+| `listar_agenda` | Eventos de la agenda y disponibilidad de personas. |
+| `listar_horas` | Registros de horas, con los dudosos marcados. |
+| `resumir_horas` | Horas agrupadas (cliente, desarrollador, tipo, facturable, mes…), con las dudosas aparte. |
+| `metricas_tareas` | Indicadores de tareas de desarrollo, con el promedio del equipo. |
+| `metricas_tickets` | Entrantes, cerrados, abiertos y tiempos de respuesta y de resolución. |
+| `listar_presupuestos` | Presupuestos pendientes, aprobados sin factura o excedidos en horas. |
+| `crear_tarea`, `modificar_tarea`, `registrar_avance_tarea` | Escrituras de tareas. |
+| `actualizar_ticket`, `crear_ticket` | Mensajes, gestión y alta de tickets. |
+| `vincular_factura` | Vincula una factura a un ticket a facturar. |
+| `guardar_evento` | Alta, cambio o baja de eventos de agenda. |
+
+Las escrituras aceptan `previsualizar: true`, que muestra lo que se grabaría sin grabar nada. Claude las previsualiza antes de todo lo que ve el cliente y te pide confirmación.
 
 Para probarlo, pedile a Claude:
 
 - "Dame el contexto del ticket 74836"
 - "¿Qué tickets tengo agendados?"
 - "Resumime mis tickets abiertos por estado"
+
+Las métricas de líder (`metricas_tareas` con `equipo`, o de un integrante del equipo) necesitan que los equipos de desarrolladores estén cargados en JK3 con su líder: sin equipos, un líder solo ve sus propias métricas. `vincular_factura` necesita que el usuario tenga marcado "Permite facturar" en JK3.
 
 ## Si algo no funciona
 
@@ -109,8 +128,8 @@ El servidor deja su log en:
 | `Configuración inválida: MCP_COD_USUARIO ...` o `... FIREBIRD_DATABASE ...` | Falta una variable obligatoria o tiene un valor inválido. | Revisá el bloque `env` de la configuración. |
 | `Cannot find module ...dist\index.js` | La ruta de `args` es incorrecta o no compilaste el proyecto. | Corregí la ruta y corré `npm run build`. |
 | Las tools responden `BASE_NO_DISPONIBLE` | No se puede conectar a Firebird. | Verificá que el servicio de Firebird esté levantado y revisá host, puerto, ruta, usuario y contraseña. |
-| Las tools responden `ERROR_INTERNO` | Error inesperado, por ejemplo que la base no tenga los SP `_AG`. | El detalle queda en el log del servidor. |
-| `"yo" no aplica: el usuario de la sesión no tiene un desarrollador asociado` | Tu usuario no tiene `USUARIOS.COD_DESARROLLADOR`. | En `listar_tareas`, indicá el código de desarrollador o filtrá por `ticketId`. |
+| Las tools responden `ERROR_INTERNO` | Error inesperado, por ejemplo que la base no tenga los SP `PROC_MCP_*`. | El detalle queda en el log del servidor. |
+| `"yo" no aplica: el usuario de la sesión no tiene un desarrollador asociado` | Tu usuario no tiene `USUARIOS.COD_DESARROLLADOR`. | En `buscar_tareas`, indicá el código de desarrollador o filtrá por `ticketId`. |
 | `tickets-v2` no aparece | Claude Desktop no se reinició, o el JSON de configuración tiene un error de sintaxis. | Validá el JSON y reiniciá Claude Desktop por completo. |
 
 ## Probar sin Claude Desktop

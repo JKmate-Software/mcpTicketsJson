@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { accesoSimulado, conectarCliente, r, toolDe } from '../../../test/apoyo.js';
 import {
+  AGENDAS_74836,
   HISTORIAL_74836,
   PRESUPUESTO_74619,
   spsContexto,
@@ -14,11 +15,11 @@ import type { ContextoTicket } from './obtener-contexto-ticket.js';
 const ZONA = 'America/Argentina/Buenos_Aires';
 
 async function contexto(args: Record<string, unknown>, datos: OpcionesTicket = {}) {
-  const { acceso, llamadas } = accesoSimulado(spsContexto(datos));
+  const { acceso, llamadas, contextos } = accesoSimulado(spsContexto(datos));
   const { cliente, eventos } = await conectarCliente([await toolDe('tickets', 'obtener_contexto_ticket', { acceso, zonaHoraria: ZONA })]);
   await cliente.listTools(); // el cliente valida structuredContent contra el outputSchema publicado
   const resultado = await cliente.callTool({ name: 'obtener_contexto_ticket', arguments: args });
-  return { resultado, datos: resultado.structuredContent as unknown as ContextoTicket, llamadas, eventos };
+  return { resultado, datos: resultado.structuredContent as unknown as ContextoTicket, llamadas, eventos, contextos };
 }
 
 describe('obtener_contexto_ticket', () => {
@@ -35,13 +36,30 @@ describe('obtener_contexto_ticket', () => {
       expect(eventos.find((e) => e.evento === 'invocacion_tool')).toMatchObject({ llamadasBase: 6 });
     });
 
+    it('usa los PROC_MCP_* con la identidad de la sesión en el contexto', async () => {
+      const { llamadas, contextos } = await contexto({ ticketId: 74836 });
+      expect(llamadas.map((l) => l.nombre).sort()).toEqual([
+        'PROC_MCP_GET_TICKET',
+        'PROC_MCP_LIST_ADJ_TICKET',
+        'PROC_MCP_LIST_AGENDA',
+        'PROC_MCP_LIST_HIST_TICKET',
+        'PROC_MCP_LIST_PRESUP_TICKET',
+        'PROC_MCP_LIST_TAREAS',
+      ]);
+      expect(llamadas.find((l) => l.nombre === 'PROC_MCP_LIST_HIST_TICKET')?.parametros).toEqual([74836, 50]);
+      expect(llamadas.find((l) => l.nombre === 'PROC_MCP_LIST_AGENDA')?.parametros).toEqual([
+        'EVENTOS', '1900-01-01 00:00:00', '2200-01-01 00:00:00', null, null, 74836, null, null, null, 100, 0,
+      ]);
+      expect(contextos[0]?.valores).toMatchObject({ COD_USUARIO: '15169', COD_DESARROLLADOR: '100936' });
+    });
+
     it('ticket sin tareas: arreglo vacío, no error', async () => {
       const { resultado, datos } = await contexto({ ticketId: 74836 });
       expect(resultado.isError).toBeFalsy();
       expect(datos.tareas).toEqual([]);
     });
 
-    it('las tareas del ticket traen la forma de listar_tareas más la descripción', async () => {
+    it('las tareas del ticket traen la forma de buscar_tareas más la descripción', async () => {
       const { datos, llamadas } = await contexto({ ticketId: 74703 }, { tareas: [tareaSimulada()] });
       expect(datos.tareas).toEqual([
         {
@@ -55,14 +73,23 @@ describe('obtener_contexto_ticket', () => {
           responsable: { id: 100936, nombre: 'Andres Pelaez' },
           horasEstimadas: 2,
           fechaCompromiso: null,
+          fechaFin: null,
+          vencida: false,
+          diasSinMovimiento: 3,
           creadaEn: '2026-10-07T11:29:47.440-03:00',
           descripcion: 'Detalle largo de la tarea',
         },
       ]);
-      // todas las tareas del ticket, no solo las pendientes
-      expect(llamadas.find((l) => l.nombre === 'PROC_LIST_TAREAS_AG')?.parametros).toEqual([
-        null, null, 74703, null, 0, null, null, null, 0, 100, 0,
+      // todas las tareas del ticket, no solo las pendientes (también terminadas y archivadas)
+      expect(llamadas.find((l) => l.nombre === 'PROC_MCP_LIST_TAREAS')?.parametros).toEqual([
+        null, null, null, 74703, null, 0, 0, 0, null, 0, null, null, null, 0, 100, 0,
       ]);
+    });
+
+    it('tareas terminadas incluidas', async () => {
+      const tareas = [tareaSimulada({ ESTADO_ASIGNACION: 'FINALIZADA' }), tareaSimulada({ COD_ASIGNACION_JK3: 6249, ESTADO_ASIGNACION: 'INICIADA' })];
+      const { datos } = await contexto({ ticketId: 75480 }, { tareas });
+      expect(datos.tareas.map((t) => t.estado)).toEqual(['FINALIZADA', 'INICIADA']);
     });
   });
 
@@ -90,9 +117,9 @@ describe('obtener_contexto_ticket', () => {
     it('subestado distinto del estado', async () => {
       const { datos } = await contexto(
         { ticketId: 74111 },
-        { ticket: { ...TICKET_74836, COD_RECLAMO: 74111, ESTADO: 'PENDIENTE', RESULTADO_RECLAMO: 'PRESUPUESTO PENDIENTE APROBACIÓN' } },
+        { ticket: { ...TICKET_74836, COD_RECLAMO: 74111, ESTADO: 'ESPERANDO SU RESPUESTA', RESULTADO_RECLAMO: 'PRESUPUESTO PENDIENTE APROBACIÓN' } },
       );
-      expect(datos.ticket.estado).toBe('PENDIENTE');
+      expect(datos.ticket.estado).toBe('ESPERANDO SU RESPUESTA');
       expect(datos.ticket.resultado).toBe('PRESUPUESTO PENDIENTE APROBACIÓN');
     });
   });
@@ -134,12 +161,24 @@ describe('obtener_contexto_ticket', () => {
       expect(datos.historial[0]?.texto).toBe('Necesitamos una alerta');
     });
 
-    it('solo lo visible para el cliente', async () => {
+    it('solo lo visible para el cliente (sesión de usuario de cliente: lo filtra el SP)', async () => {
       const historial: Fila[] = [...HISTORIAL_74836, { ...HISTORIAL_74836[3]!, COD_MENSAJE_CLIENTE: 18000, VISIBLE_CLIENTE: 0 }];
-      const { datos, llamadas } = await contexto({ ticketId: 74836, soloVisibleCliente: true }, { historial });
-      expect(llamadas.find((l) => l.nombre === 'PROC_LIST_HIST_TICKET_AG')?.parametros).toEqual([74836, 1, 50]);
+      const { datos } = await contexto({ ticketId: 74836 }, { historial, soloVisibles: true });
       expect(datos.historial.every((h) => h.visibleCliente)).toBe(true);
       expect(datos.historial).toHaveLength(5);
+      expect(datos.totalHistorial).toBe(5);
+    });
+
+    it('interno con notas internas', async () => {
+      const historial: Fila[] = [...HISTORIAL_74836, { ...HISTORIAL_74836[3]!, COD_MENSAJE_CLIENTE: 18000, VISIBLE_CLIENTE: 0 }];
+      const { datos } = await contexto({ ticketId: 75218 }, { historial });
+      expect(datos.historial.some((h) => !h.visibleCliente)).toBe(true);
+    });
+
+    it('parámetro de visibilidad rechazado', async () => {
+      const { resultado } = await contexto({ ticketId: 74836, soloVisibleCliente: true });
+      expect(resultado.isError).toBe(true);
+      expect(resultado.structuredContent).toMatchObject({ error: { codigo: 'PARAMETRO_INVALIDO' } });
     });
 
     it('incluye CAMBIO_PRIORIDAD y CAMBIO_TIPO_SISTEMA', async () => {
@@ -213,9 +252,25 @@ describe('obtener_contexto_ticket', () => {
     });
 
     it('agenda sin fecha de fin', async () => {
-      const { datos, resultado } = await contexto({ ticketId: 74836 }, { agendas: [{ ...spsContexto().PROC_LIST_AGENDAS_TICKET_AG!([])[0], FECHA_HASTA: null }] });
+      const { datos, resultado } = await contexto({ ticketId: 74836 }, { agendas: [{ ...AGENDAS_74836[0]!, FECHA_HASTA: null }] });
       expect(resultado.isError).toBeFalsy();
       expect(datos.agendas[0]?.fin).toBeNull();
+    });
+
+    it('evento con varios asistentes: un elemento por asistente con el id del evento', async () => {
+      const agendas = [{ ...AGENDAS_74836[0]!, ASISTENTES: '15169|Andres Pelaez;20044|Gustavo Oviedo' }];
+      const { datos } = await contexto({ ticketId: 74836 }, { agendas });
+      expect(datos.agendas.map((a) => [a.id, a.usuario])).toEqual([
+        [156, { id: 15169, nombre: 'Andres Pelaez' }],
+        [156, { id: 20044, nombre: 'Gustavo Oviedo' }],
+      ]);
+      expect(Object.keys(datos.agendas[0]!).sort()).toEqual(['fin', 'id', 'inicio', 'realizada', 'todoElDia', 'usuario']);
+    });
+
+    it('cliente sin tareas: el SP de tareas no le devuelve ninguna y no es error', async () => {
+      const { resultado, datos } = await contexto({ ticketId: 74836 }, { tareas: [], soloVisibles: true });
+      expect(resultado.isError).toBeFalsy();
+      expect(datos.tareas).toEqual([]);
     });
 
     it('importe numérico', async () => {
@@ -238,10 +293,23 @@ describe('obtener_contexto_ticket', () => {
   });
 
   describe('errores y contrato', () => {
-    it('ticket inexistente → TICKET_NO_ENCONTRADO', async () => {
-      const { resultado } = await contexto({ ticketId: 1 }, { ticket: null });
+    it('ticket inexistente → NO_ENCONTRADO con la entidad', async () => {
+      const error = { RESULTADO: 0, MENSAJE_ERROR: 'El ticket 1 no existe', COD_ERROR: 'NO_ENCONTRADO', ENTIDAD: 'ticket' };
+      const { resultado } = await contexto({ ticketId: 1 }, { error });
       expect(resultado.isError).toBe(true);
-      expect(resultado.structuredContent).toEqual({ error: { codigo: 'TICKET_NO_ENCONTRADO', mensaje: 'El ticket 1 no existe' } });
+      expect(resultado.structuredContent).toEqual({
+        error: { codigo: 'NO_ENCONTRADO', mensaje: 'El ticket 1 no existe', detalle: { entidad: 'ticket' } },
+      });
+    });
+
+    it('cliente pide un ticket ajeno → SIN_ACCESO sin título, estado ni cliente', async () => {
+      const mensaje = 'No tenés acceso al ticket 74836: es de un cliente fuera de tu alcance';
+      const { resultado } = await contexto({ ticketId: 74836 }, { error: { RESULTADO: 0, MENSAJE_ERROR: mensaje, COD_ERROR: 'SIN_ACCESO', ENTIDAD: null } });
+      expect(resultado.structuredContent).toEqual({ error: { codigo: 'SIN_ACCESO', mensaje } });
+      const texto = JSON.stringify(resultado);
+      expect(texto).not.toContain('error al cargar asiento');
+      expect(texto).not.toContain('AGENDADO');
+      expect(texto).not.toContain('Suscripciones');
     });
 
     it('sin columnas crudas ni datos de UI, una sola fecha por movimiento', async () => {

@@ -4,7 +4,7 @@
  * argumentos de cada versión a una forma común antes de verificarlas.
  */
 import { LIMITE_IDS, normalizar, type Listado, type VerdadReferencia } from './base.js';
-import type { Caso } from './casos.js';
+import { esCasoManual, type Caso } from './casos.js';
 import type { Version } from './configuracion.js';
 import type { RegistroEscritura } from './interceptor.js';
 import type { FinCorrida } from './loop.js';
@@ -93,6 +93,7 @@ export interface EntradaVerificacion {
 export function verificar(e: EntradaVerificacion): Verificacion {
   if (e.fin !== 'end_turn') return { exito: false, motivo: `${e.fin}${e.motivoFin ? `: ${e.motivoFin}` : ''}` };
   const respuesta = e.respuestaFinal ?? '';
+  if (esCasoManual(e.caso)) return { exito: false, manual: true, motivo: `revisar a mano: ${e.caso.criterio}` };
   const validas = e.escrituras.filter((w) => w.valida).map((w) => normalizarEscritura(e.version, w));
 
   switch (e.caso.id) {

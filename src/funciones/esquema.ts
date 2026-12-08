@@ -152,7 +152,7 @@ const toolCompleja = z
     ...base,
     handler: z
       .string()
-      .regex(NOMBRE_HANDLER, 'el nombre del archivo de src/catalogos/<mcp>/ o compartidas/, en minúsculas con guiones (ej. listar-tickets)')
+      .regex(NOMBRE_HANDLER, 'el nombre del archivo de src/catalogos/<mcp>/ o compartidas/, en minúsculas con guiones (ej. buscar-tickets)')
       .describe('Archivo src/catalogos/<mcp>/<handler>.ts (o src/catalogos/compartidas/<handler>.ts) con la lógica de la tool; <mcp> es el nombre del archivo de funciones sin -functions.json.'),
     parametros: z.array(parametroTexto).optional(),
   })

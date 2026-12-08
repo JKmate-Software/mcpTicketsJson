@@ -1,0 +1,95 @@
+-- Change: tickets-etapa-1-desarrollador-cliente | Task: 3.5 | Base: crear | Por: agente | Aplicado: 2026-12-06
+-- Objetivo: historial de un ticket con la visibilidad forzada por el perfil de la sesión (design D13).
+-- Inverso: DROP PROCEDURE PROC_MCP_LIST_HIST_TICKET;
+
+SET TERM ^ ;
+
+CREATE OR ALTER PROCEDURE PROC_MCP_LIST_HIST_TICKET (
+  P_COD_RECLAMO INTEGER,
+  P_LIMITE      INTEGER
+)
+RETURNS (
+  RESULTADO             SMALLINT,
+  MENSAJE_ERROR         VARCHAR(255),
+  COD_ERROR             VARCHAR(20),
+  ENTIDAD               VARCHAR(30),
+  TOTAL                 INTEGER,
+  COD_MENSAJE_CLIENTE   INTEGER,
+  FECHA_HORA            TIMESTAMP,
+  TIPO_HITO             VARCHAR(30),
+  TEXTO_HITO            BLOB SUB_TYPE 1,
+  RESULTADO_RECLAMO     VARCHAR(100),
+  COD_USUARIO           INTEGER,
+  USUARIO               VARCHAR(50),
+  COD_USUARIO_DESTINO   INTEGER,
+  USUARIO_DESTINO       VARCHAR(50),
+  MENSAJE               BLOB SUB_TYPE 1,
+  ES_MENSAJE_CLIENTE    SMALLINT,
+  VISIBLE_CLIENTE       SMALLINT,
+  ADJUNTOS              INTEGER,
+  COD_MENSAJE_RESPUESTA INTEGER
+)
+AS
+DECLARE VARIABLE V_PERFIL SMALLINT;
+DECLARE VARIABLE V_SOLO_VISIBLE SMALLINT;
+DECLARE VARIABLE V_MENSAJE_EDITADO BLOB SUB_TYPE 1;
+BEGIN
+/*
+  Nombre: PROC_MCP_LIST_HIST_TICKET
+  Descripcion: PÚBLICA (MCP). Últimos P_LIMITE movimientos no eliminados del ticket, devueltos en
+               orden cronológico ascendente, con TOTAL. Envuelve PROC_GET_HITOS_TICKET_PORTAL.
+               Reemplaza a PROC_LIST_HIST_TICKET_AG y PRV_LIST_HIST_BASE_AG.
+  Ultima modificacion: 2026-12-06
+
+  Postcondiciones:
+  - Error según PRV_MCP_VALIDA_TICKET, o INVALIDO si P_LIMITE no está entre 1 y 200.
+  - La visibilidad NO es un parámetro: el perfil 2 (usuario de cliente) ve solo los movimientos
+    visibles para el cliente; los perfiles 0 y 1 ven todo (notas internas incluidas).
+  - TIPO_HITO se calcula sobre la secuencia completa (el SP de la v1 se llama con 0) y el filtro de
+    visibilidad se aplica después, igual que el _AG.
+  - Orden de la v1: FECHA_ORDEN, FECHA_HORA, COD_MENSAJE_CLIENTE. TOTAL cuenta los visibles.
+  - MENSAJE = MENSAJE_EDITADO si no está vacío; si no, el original.
+  - Nombres = COALESCE(USUARIOS.NOMBRE, USUARIOS.ALIAS), nunca el ALIAS de la v1.
+  - No modifica datos.
+*/
+  RESULTADO = 0; ENTIDAD = NULL;
+  SELECT V.COD_ERROR, V.ENTIDAD, V.MENSAJE_ERROR, V.PERFIL FROM PRV_MCP_VALIDA_TICKET(:P_COD_RECLAMO) V
+  INTO :COD_ERROR, :ENTIDAD, :MENSAJE_ERROR, :V_PERFIL;
+  IF (COD_ERROR IS NOT NULL) THEN
+  BEGIN SUSPEND; EXIT; END
+  IF (P_LIMITE IS NULL OR P_LIMITE < 1 OR P_LIMITE > 200) THEN
+  BEGIN COD_ERROR = 'INVALIDO'; MENSAJE_ERROR = 'El límite del historial debe estar entre 1 y 200'; SUSPEND; EXIT; END
+
+  V_SOLO_VISIBLE = IIF(V_PERFIL = 2, 1, 0);
+
+  FOR
+    SELECT X.TOTAL, X.COD_MENSAJE_CLIENTE, X.FECHA_HORA, X.TIPO_HITO, X.TEXTO_HITO, X.RESULTADO_RECLAMO,
+           X.COD_USUARIO, COALESCE(U.NOMBRE, U.ALIAS), X.COD_USUARIO_DESTINO, COALESCE(UD.NOMBRE, UD.ALIAS),
+           X.MENSAJE, X.MENSAJE_EDITADO, X.ES_MENSAJE_CLIENTE, X.VISIBLE_CLIENTE, X.ADJUNTOS,
+           X.COD_MENSAJE_RESPUESTA
+    FROM (
+      SELECT H.*,
+             COUNT(*) OVER () AS TOTAL,
+             ROW_NUMBER() OVER (ORDER BY H.FECHA_ORDEN DESC, H.FECHA_HORA DESC, H.COD_MENSAJE_CLIENTE DESC) AS RN
+      FROM PROC_GET_HITOS_TICKET_PORTAL(:P_COD_RECLAMO, 0) H
+      WHERE COALESCE(H.ELIMINADO, 0) = 0
+        AND (:V_SOLO_VISIBLE = 0 OR H.VISIBLE_CLIENTE = 1)
+    ) X
+    LEFT JOIN USUARIOS U  ON U.COD_USUARIO  = X.COD_USUARIO
+    LEFT JOIN USUARIOS UD ON UD.COD_USUARIO = X.COD_USUARIO_DESTINO
+    WHERE X.RN <= :P_LIMITE
+    ORDER BY X.RN DESC
+    INTO :TOTAL, :COD_MENSAJE_CLIENTE, :FECHA_HORA, :TIPO_HITO, :TEXTO_HITO, :RESULTADO_RECLAMO,
+         :COD_USUARIO, :USUARIO, :COD_USUARIO_DESTINO, :USUARIO_DESTINO,
+         :MENSAJE, :V_MENSAJE_EDITADO, :ES_MENSAJE_CLIENTE, :VISIBLE_CLIENTE, :ADJUNTOS,
+         :COD_MENSAJE_RESPUESTA
+  DO
+  BEGIN
+    IF (COALESCE(V_MENSAJE_EDITADO, '') <> '') THEN
+      MENSAJE = V_MENSAJE_EDITADO;
+    RESULTADO = 1; MENSAJE_ERROR = ''; COD_ERROR = NULL;
+    SUSPEND;
+  END
+END^
+
+SET TERM ; ^

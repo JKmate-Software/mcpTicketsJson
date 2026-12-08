@@ -3,10 +3,10 @@ import type { AccesoDatos } from '../../src/db/firebird.js';
 import { ESTADOS_TAREA, ESTADOS_TICKET, PRIORIDADES_TICKET, SISTEMAS } from '../../src/catalogos/tickets/comunes/esquemas-tickets.js';
 import type { ContextoTicket } from '../../src/catalogos/tickets/obtener-contexto-ticket.js';
 import { conectarCliente, toolDe } from '../apoyo.js';
-import { accesoDesdeEntorno, consultarDirecto, hayBase, hayProcedimientosAg } from './base.js';
+import { accesoDesdeEntorno, consultarDirecto, hayBase, hayProcedimientosMcp } from './base.js';
 
 const ZONA = 'America/Argentina/Buenos_Aires';
-const hayAg = await hayProcedimientosAg();
+const hayMcp = await hayProcedimientosMcp();
 
 describe.skipIf(!hayBase)('enums contra la base', () => {
   it('estadoTicket coincide con ESTADOS_RECLAMOS', async () => {
@@ -27,7 +27,7 @@ describe.skipIf(!hayBase)('enums contra la base', () => {
   });
 });
 
-describe.skipIf(!hayAg)('obtener_contexto_ticket contra la base de desarrollo', () => {
+describe.skipIf(!hayMcp)('obtener_contexto_ticket contra la base de desarrollo', () => {
   let acceso: AccesoDatos;
   afterAll(async () => acceso?.cerrar());
 
@@ -43,5 +43,16 @@ describe.skipIf(!hayAg)('obtener_contexto_ticket contra la base de desarrollo', 
     expect(datos.historial.length).toBeGreaterThanOrEqual(5);
     expect(datos.adjuntos.length).toBeGreaterThanOrEqual(2);
     expect(eventos.find((e) => e.evento === 'invocacion_tool')).toMatchObject({ llamadasBase: 6 });
+    // misma forma que antes: resultado en el ticket y agendas sin título ni descripción
+    expect(datos.ticket.resultado).toEqual(expect.any(String));
+    expect(datos.ticket.resultado).not.toBe('');
+    expect(datos.agendas.find((a) => a.id === 156)).toMatchObject({ usuario: { id: 15169 } });
+  });
+
+  it('ticket inexistente → NO_ENCONTRADO', async () => {
+    acceso ??= accesoDesdeEntorno();
+    const { cliente } = await conectarCliente([await toolDe('tickets', 'obtener_contexto_ticket', { acceso, zonaHoraria: ZONA })]);
+    const resultado = await cliente.callTool({ name: 'obtener_contexto_ticket', arguments: { ticketId: 999999999 } });
+    expect(resultado.structuredContent).toMatchObject({ error: { codigo: 'NO_ENCONTRADO', detalle: { entidad: 'ticket' } } });
   });
 });

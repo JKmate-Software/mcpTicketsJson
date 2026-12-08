@@ -15,6 +15,8 @@ export const CARPETA_CORRIDAS = join(CARPETA_AGENTE, 'corridas');
 export interface Verificacion {
   exito: boolean;
   motivo?: string;
+  /** Caso sin verificador automático: `exito` queda en false hasta revisarlo a mano. */
+  manual?: true;
 }
 
 export interface LineaEjecucion {

@@ -2,7 +2,7 @@ import type { Fila } from '../../src/db/firebird.js';
 import { r, type ManejadorSp } from '../apoyo.js';
 
 /*
- * Salida simulada de los SP `_AG` para el #74836 (y casos derivados), armada con los datos de la
+ * Salida simulada de los `PROC_MCP_*` del contexto para el #74836 (y casos derivados), armada con los datos de la
  * base de testing del 2026-10-16 que figuran en design D4.
  */
 
@@ -22,6 +22,8 @@ export const TICKET_74836: Fila = {
   USUARIO_ASIG: 'Andres Pelaez',
   FECHA_CREACION: r('2026-09-28 15:44:11.925'),
   FECHA_ULTIMO_CAMBIO: r('2026-10-05 13:09:35.383'),
+  COD_RESULTADO_RECLAMO: 6,
+  DIAS_SIN_MOVIMIENTO: 62,
   PEDIDO_NORMALIZADO: null,
 };
 
@@ -108,8 +110,13 @@ export const AGENDAS_74836: Fila[] = [
     FECHA_HASTA: r('2026-10-06 09:50:00'),
     TODO_DIA: 0,
     REALIZADO: 0,
-    COD_USUARIO_AGENDA: 15169,
-    USUARIO_AGENDA: 'Andres Pelaez',
+    TITULO: 'error al cargar asiento',
+    COD_RECLAMO: 74836,
+    COD_ASIGNACION_JK3: null,
+    COD_CLIENTE: 502312,
+    CLIENTE: 'Suscripciones del Cielo SA',
+    VISIBLE_CLIENTE: 1,
+    ASISTENTES: '15169|Andres Pelaez',
   },
 ];
 
@@ -141,10 +148,13 @@ export const PRESUPUESTO_74619: Fila = {
   FECHA_HORA_APROBO: r('2026-10-07 09:35:22.378'),
 };
 
-/** Emula PROC_LIST_HIST_TICKET_AG: filtro de visibilidad, últimos N en orden ascendente y TOTAL. */
-export function historialSimulado(movimientos: Fila[]): ManejadorSp {
-  return ([, soloVisible, limite]) => {
-    const visibles = soloVisible === 1 ? movimientos.filter((m) => m.VISIBLE_CLIENTE === 1) : movimientos;
+/**
+ * Emula PROC_MCP_LIST_HIST_TICKET: últimos N en orden ascendente y TOTAL. La visibilidad por perfil
+ * la aplica el SP: con `soloVisibles` se simula una sesión de usuario de cliente (perfil 2).
+ */
+export function historialSimulado(movimientos: Fila[], soloVisibles = false): ManejadorSp {
+  return ([, limite]) => {
+    const visibles = soloVisibles ? movimientos.filter((m) => m.VISIBLE_CLIENTE === 1) : movimientos;
     return visibles.slice(-Number(limite)).map((m) => ({ ...m, TOTAL: visibles.length }));
   };
 }
@@ -156,19 +166,25 @@ export interface OpcionesTicket {
   agendas?: Fila[];
   presupuestos?: Fila[];
   adjuntos?: Fila[];
+  /** Simula una sesión de usuario de cliente: el 07 filtra el historial a lo visible. */
+  soloVisibles?: boolean;
+  /** Fila de error del contrato (RESULTADO = 0) que devuelven los SP que validan el ticket (06 a 09). */
+  error?: Fila;
 }
 
-/** Manejadores de los 6 SP del contexto, con el #74836 por defecto. */
+/** Manejadores de los 6 SP del contexto (06, 07, 08, 09, 14 y 15), con el #74836 por defecto. */
 export function spsContexto(o: OpcionesTicket = {}): Record<string, ManejadorSp> {
   const ticket = o.ticket === undefined ? TICKET_74836 : o.ticket;
   const tareas = o.tareas ?? [];
+  const agendas = o.agendas ?? AGENDAS_74836;
+  const conError = (manejador: ManejadorSp): ManejadorSp => (o.error ? () => [o.error!] : manejador);
   return {
-    PROC_GET_TICKET_AG: () => (ticket ? [ticket] : []),
-    PROC_LIST_HIST_TICKET_AG: historialSimulado(o.historial ?? HISTORIAL_74836),
-    PROC_LIST_TAREAS_AG: () => tareas.map((t) => ({ ...t, TOTAL: tareas.length })),
-    PROC_LIST_AGENDAS_TICKET_AG: () => o.agendas ?? AGENDAS_74836,
-    PROC_LIST_PRESUP_TICKET_AG: () => o.presupuestos ?? [],
-    PROC_LIST_ADJUNTOS_TICKET_AG: () => o.adjuntos ?? ADJUNTOS_74836,
+    PROC_MCP_GET_TICKET: conError(() => (ticket ? [ticket] : [])),
+    PROC_MCP_LIST_HIST_TICKET: conError(historialSimulado(o.historial ?? HISTORIAL_74836, o.soloVisibles)),
+    PROC_MCP_LIST_TAREAS: () => tareas.map((t) => ({ ...t, TOTAL: tareas.length })),
+    PROC_MCP_LIST_AGENDA: () => agendas.map((a) => ({ ...a, TOTAL: agendas.length })),
+    PROC_MCP_LIST_PRESUP_TICKET: conError(() => o.presupuestos ?? []),
+    PROC_MCP_LIST_ADJ_TICKET: conError(() => o.adjuntos ?? ADJUNTOS_74836),
   };
 }
 
@@ -189,6 +205,11 @@ export function tareaSimulada(campos: Partial<Fila> = {}): Fila {
     HORAS_ESTIMADAS: 2,
     FECHA_COMPROMISO: null,
     FECHA_HORA_CREA: r('2026-10-07 11:29:47.440'),
+    COD_CLIENTE: 502312,
+    CLIENTE: 'Suscripciones del Cielo SA',
+    FECHA_FIN: null,
+    VENCIDA: 0,
+    DIAS_SIN_MOVIMIENTO: 3,
     ...campos,
   };
 }

@@ -18,14 +18,14 @@ function carpetaCon(modulos: Record<string, string>): string {
 
 describe('carga automática de handlers', () => {
   it('importa el handler de la carpeta de su MCP', async () => {
-    const handler = await importarHandler('listar-tickets', 'tickets');
+    const handler = await importarHandler('buscar-tickets', 'tickets');
     expect(typeof handler.crear).toBe('function');
   });
 
   it('un handler de compartidas sirve a cualquier MCP; uno de otro MCP, no', async () => {
     expect(typeof (await importarHandler('user-info', 'prospeccion')).crear).toBe('function');
     expect(typeof (await importarHandler('user-info', undefined)).crear).toBe('function');
-    await expect(importarHandler('listar-tickets', 'prospeccion')).rejects.toThrow(/no existe 'listar-tickets'/);
+    await expect(importarHandler('buscar-tickets', 'prospeccion')).rejects.toThrow(/no existe 'buscar-tickets'/);
   });
 
   it('el MCP sale del nombre del archivo de funciones', () => {

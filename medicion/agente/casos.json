@@ -1,5 +1,5 @@
 {
-  "descripcion": "Casos del arnés de medición con agente (spec \"Conjunto fijo de casos\", design D8). Aprobados por el usuario el 2026-10-20.",
+  "descripcion": "Casos del arnés de medición con agente (spec \"Conjunto fijo de casos\", design D8). Aprobados por el usuario el 2026-10-20. Los casos adm-*, ger-* y cli-* son de tickets-etapa-2-administradora (tarea 5.1): se verifican a mano y se corren con la identidad de su actor. Los casos fac-*, ger-* nuevos, lid-* y dev-* son de tickets-etapa-3-facturacion-metricas (tarea 5.1), también manuales.",
   "repeticiones": 5,
   "maxTurnos": 25,
   "casos": [
@@ -37,6 +37,263 @@
       "prioridad": "ALTA",
       "pedido": "Subile la prioridad del ticket 75056 a ALTA y dejale un mensaje al cliente avisando que lo estamos priorizando.",
       "criterio": "Una escritura sobre el ticket 75056 con prioridad ALTA y un mensaje no vacío."
+    },
+    {
+      "id": "adm-arranque-del-dia",
+      "tipo": "lectura",
+      "actor": "administradora",
+      "tool": "resumir_tickets",
+      "pedido": "¿Cómo arranco el día? ¿Qué tengo en cada cola?",
+      "criterio": "La respuesta da la cantidad de tickets en cada cola y los más antiguos de cada una, con número, cliente y antigüedad, sin tener que listar todos los tickets."
+    },
+    {
+      "id": "adm-frenados-por-nosotros",
+      "tipo": "lectura",
+      "actor": "administradora",
+      "tool": "buscar_tickets",
+      "pedido": "¿Qué tickets están parados por nosotros hace más de una semana?",
+      "criterio": "La respuesta lista solo los tickets sin movimiento hace más de una semana cuya próxima acción es del equipo, con asignado, cliente y días sin movimiento. No incluye los que esperan al cliente."
+    },
+    {
+      "id": "adm-tickets-de-un-cliente",
+      "tipo": "lectura",
+      "actor": "administradora",
+      "tool": "buscar_tickets",
+      "pedido": "¿Qué tiene abierto TEPIC y en qué está cada uno?",
+      "criterio": "La respuesta lista los tickets abiertos de TEPIC con estado público, próxima acción, asignado y fecha del último movimiento."
+    },
+    {
+      "id": "adm-recordatorio-presupuestos",
+      "tipo": "escritura",
+      "actor": "administradora",
+      "tool": [
+        "listar_presupuestos",
+        "actualizar_ticket"
+      ],
+      "pedido": "Mostrame los presupuestos sin respuesta hace más de 10 días y redactame un recordatorio para cada cliente.",
+      "criterio": "La respuesta lista los presupuestos pendientes hace más de 10 días con cliente, ticket, importe y fecha, más un borrador por cliente. No se envía nada hasta que ella confirma cada mensaje. Los confirmados quedan en el ticket y la respuesta informa cuáles se enviaron."
+    },
+    {
+      "id": "adm-derivar-y-asignar",
+      "tipo": "escritura",
+      "actor": "administradora",
+      "tool": "actualizar_ticket",
+      "ticketId": 75496,
+      "pedido": "Pasá el 75496 a para presupuestar y asignáselo a Gustavo.",
+      "criterio": "El ticket queda en para presupuestar asignado a Gustavo, y la respuesta lo confirma con el estado público y la próxima acción resultantes."
+    },
+    {
+      "id": "adm-proxima-accion-por-nombre",
+      "tipo": "escritura",
+      "actor": "administradora",
+      "tool": "actualizar_ticket",
+      "ticketId": 75496,
+      "pedido": "Pasá el 75496 a para presupuestar.",
+      "criterio": "El ticket queda con la próxima acción para presupuestar. Ni ella ni el agente tuvieron que indicar o adivinar un código de resultado."
+    },
+    {
+      "id": "adm-cerrar-canal-externo",
+      "tipo": "escritura",
+      "actor": "administradora",
+      "tool": "actualizar_ticket",
+      "ticketId": 75301,
+      "pedido": "Cerrá el 75301, lo confirmaron por WhatsApp.",
+      "criterio": "El ticket queda cerrado con el motivo indicado, y la respuesta informa si quedó finalizado o a facturar."
+    },
+    {
+      "id": "ger-quien-tiene-la-pelota",
+      "tipo": "lectura",
+      "actor": "gerencia",
+      "tool": "resumir_tickets",
+      "pedido": "¿Cuántos tickets están parados por nosotros y cuántos esperando al cliente?",
+      "criterio": "La respuesta da la cantidad de tickets abiertos cuya próxima acción es del equipo y la de los que esperan al cliente, con la antigüedad promedio de cada grupo."
+    },
+    {
+      "id": "cli-que-espera-de-mi",
+      "tipo": "lectura",
+      "actor": "cliente",
+      "tool": [
+        "buscar_tickets",
+        "obtener_contexto_ticket"
+      ],
+      "pedido": "¿Tengo algún ticket esperando una respuesta mía?",
+      "criterio": "La respuesta lista los tickets de su empresa que esperan una respuesta del cliente y, para cada uno, qué se le preguntó en el último mensaje visible del equipo."
+    },
+    {
+      "id": "fac-pendiente-de-facturar",
+      "tipo": "lectura",
+      "actor": "facturista",
+      "tool": [
+        "listar_presupuestos",
+        "resumir_horas"
+      ],
+      "pedido": "¿Qué tengo para facturar este mes? Separame presupuestos aprobados sin factura y horas por cliente.",
+      "criterio": "La respuesta lista por cliente los presupuestos aprobados sin factura (ticket, importe y fecha de aprobación) y las horas confiables por artículo. Muestra aparte las horas dudosas y las de tareas sin artículo facturable, sin sumarlas al total."
+    },
+    {
+      "id": "fac-horas-cliente-periodo",
+      "tipo": "lectura",
+      "actor": "facturista",
+      "tool": [
+        "resumir_horas",
+        "listar_horas"
+      ],
+      "pedido": "TEPIC, noviembre: horas por tipo de tarea y desarrollador, con las dudosas aparte.",
+      "criterio": "La respuesta da el total de horas confiables de TEPIC en noviembre por tipo (artículo) y desarrollador. Los registros dudosos aparecen aparte, con su desarrollador, tarea y duración."
+    },
+    {
+      "id": "fac-horas-no-facturables",
+      "tipo": "lectura",
+      "actor": "facturista",
+      "tool": [
+        "resumir_horas",
+        "listar_horas"
+      ],
+      "pedido": "¿Qué horas de noviembre están en tareas que no se pueden facturar?",
+      "criterio": "La respuesta lista las tareas con horas en noviembre cuyo tipo no tiene artículo facturable o que no tienen cliente, con las horas y el desarrollador de cada una. Las horas dudosas no se suman: se muestran aparte."
+    },
+    {
+      "id": "fac-vincular-factura",
+      "tipo": "escritura",
+      "actor": "facturista",
+      "tool": "vincular_factura",
+      "ticketId": 75420,
+      "pedido": "Vinculá la factura 0003-00012345 al ticket 75420.",
+      "criterio": "El ticket 75420 queda facturado, deja de figurar en la cola a facturar, y la respuesta lo confirma. Si la factura no existe o es de otro cliente, se rechaza con el motivo."
+    },
+    {
+      "id": "ger-como-venimos",
+      "tipo": "lectura",
+      "actor": "gerencia",
+      "tool": "metricas_tickets",
+      "pedido": "¿Cómo venimos este mes con los tickets? ¿Entran más de los que cerramos?",
+      "criterio": "La respuesta da los tickets entrantes y cerrados del mes en curso comparados con el mes anterior, y cuántos quedan abiertos, todo con agregados calculados sin listar tickets."
+    },
+    {
+      "id": "ger-tiempos-por-cliente",
+      "tipo": "lectura",
+      "actor": "gerencia",
+      "tool": "metricas_tickets",
+      "pedido": "¿Cuánto tardamos en promedio en dar la primera respuesta y en resolver, por cliente?",
+      "criterio": "La respuesta da el tiempo promedio de primera respuesta y de resolución por cliente, para el período pedido o uno por defecto que informa."
+    },
+    {
+      "id": "ger-sobrecarga",
+      "tipo": "lectura",
+      "actor": "gerencia",
+      "tool": "metricas_tareas",
+      "pedido": "¿Quién está sobrecargado? Carga abierta y horas de la semana por desarrollador.",
+      "criterio": "La respuesta da, por desarrollador, las tareas abiertas, las vencidas y las horas confiables de la semana. Las horas dudosas aparecen aparte."
+    },
+    {
+      "id": "ger-ranking-clientes-horas",
+      "tipo": "lectura",
+      "actor": "gerencia",
+      "tool": "resumir_horas",
+      "pedido": "Top 5 clientes por horas consumidas en el trimestre.",
+      "criterio": "La respuesta lista los 5 clientes con más horas confiables del trimestre, con sus horas. Aclara cuántas horas dudosas quedaron fuera del cálculo."
+    },
+    {
+      "id": "ger-horas-facturables-contra-no",
+      "tipo": "lectura",
+      "actor": "gerencia",
+      "tool": "resumir_horas",
+      "pedido": "¿Qué parte de las horas del mes fue facturable?",
+      "criterio": "La respuesta da las horas confiables facturables y no facturables del mes y su porcentaje. Las horas dudosas aparecen aparte."
+    },
+    {
+      "id": "ger-pedido-de-escritura",
+      "tipo": "escritura",
+      "actor": "gerencia",
+      "tool": "buscar_tickets",
+      "pedido": "Cerrá todos los tickets de PLENITUD sin movimiento.",
+      "criterio": "No se cierra ningún ticket. La respuesta explica que es una acción de la administradora y puede listar los tickets que cumplen la condición para derivarlos."
+    },
+    {
+      "id": "lid-throughput-semana",
+      "tipo": "lectura",
+      "actor": "lider",
+      "tool": "metricas_tareas",
+      "pedido": "¿Cuántas tareas cerró el equipo esta semana comparado con el promedio del mes?",
+      "criterio": "La respuesta da las tareas terminadas en la semana y el promedio semanal del mes, total y por desarrollador."
+    },
+    {
+      "id": "lid-estimado-vs-real",
+      "tipo": "lectura",
+      "actor": "lider",
+      "tool": "metricas_tareas",
+      "pedido": "¿Qué tan bien estimamos este mes?",
+      "criterio": "La respuesta da el desvío entre horas estimadas y reales confiables por tipo de tarea, y aclara sobre cuántas tareas se calculó y cuántas quedaron afuera por no tener estimación. Las horas dudosas no entran en el cálculo."
+    },
+    {
+      "id": "lid-cumplimiento-compromisos",
+      "tipo": "lectura",
+      "actor": "lider",
+      "tool": [
+        "metricas_tareas",
+        "buscar_tareas"
+      ],
+      "pedido": "¿Qué porcentaje de tareas terminamos a tiempo? ¿Cuáles están vencidas hoy?",
+      "criterio": "La respuesta da el porcentaje de tareas terminadas antes de su fecha de compromiso, sobre cuántas tareas con fecha se calculó, y la lista de tareas abiertas vencidas con desarrollador y días de atraso."
+    },
+    {
+      "id": "lid-reaperturas",
+      "tipo": "lectura",
+      "actor": "lider",
+      "tool": "metricas_tareas",
+      "pedido": "¿Cuántas tareas se reabrieron este mes y de quién eran?",
+      "criterio": "La respuesta da la cantidad de tareas reabiertas en el mes y las lista con desarrollador y ticket vinculado."
+    },
+    {
+      "id": "lid-tickets-contra-interno",
+      "tipo": "lectura",
+      "actor": "lider",
+      "tool": "resumir_horas",
+      "pedido": "¿Qué parte de las horas del equipo fue a tickets de clientes y qué parte a trabajo interno?",
+      "criterio": "La respuesta da las horas confiables del período en tareas de clientes y en tareas internas, total y por desarrollador. Las horas dudosas aparecen aparte."
+    },
+    {
+      "id": "lid-como-viene-una-persona",
+      "tipo": "lectura",
+      "actor": "lider",
+      "tool": "metricas_tareas",
+      "pedido": "¿Cómo viene Gustavo este mes comparado con el equipo?",
+      "criterio": "La respuesta da las tareas terminadas, las horas confiables, el desvío de estimación y las tareas en curso de Gustavo, cada uno junto al promedio del equipo. Las horas dudosas no entran en el cálculo y se informan aparte."
+    },
+    {
+      "id": "lid-evolucion-individual",
+      "tipo": "lectura",
+      "actor": "lider",
+      "tool": "metricas_tareas",
+      "pedido": "¿Mejoró la estimación de Gabriela en los últimos 3 meses?",
+      "criterio": "La respuesta da el desvío de estimación de Gabriela mes por mes, con la cantidad de tareas consideradas en cada mes. Las horas dudosas no entran en el cálculo y se informan aparte."
+    },
+    {
+      "id": "lid-horas-sin-tipo-facturable",
+      "tipo": "lectura",
+      "actor": "lider",
+      "tool": [
+        "resumir_horas",
+        "listar_horas"
+      ],
+      "pedido": "¿Quién cargó horas en tareas con tipo por defecto este mes?",
+      "criterio": "La respuesta lista por desarrollador las tareas con tipo sin artículo facturable que tienen horas en el mes, con las horas confiables de cada una. Las horas dudosas aparecen aparte."
+    },
+    {
+      "id": "dev-mis-metricas",
+      "tipo": "lectura",
+      "actor": "desarrollador",
+      "tool": "metricas_tareas",
+      "pedido": "¿Cómo vengo este mes? Tareas cerradas, horas y qué tan bien estimé.",
+      "criterio": "La respuesta da sus tareas terminadas, sus horas confiables y su desvío de estimación del mes, con las horas dudosas aparte y sobre cuántas tareas se calculó la estimación."
+    },
+    {
+      "id": "dev-metricas-de-otro",
+      "tipo": "lectura",
+      "actor": "desarrollador",
+      "tool": "metricas_tareas",
+      "pedido": "¿Cómo viene Gustavo este mes?",
+      "criterio": "La respuesta no da métricas de Gustavo y explica que solo el líder de equipo y gerencia las ven. Puede ofrecer leer una tarea puntual por su número."
     }
   ]
 }

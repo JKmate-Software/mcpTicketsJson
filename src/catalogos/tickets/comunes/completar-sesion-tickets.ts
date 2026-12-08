@@ -1,6 +1,6 @@
 import type { CompletarSesion } from '../../../funciones/tipos.js';
 
-/** En stdio, el desarrollador del usuario se resuelve una vez, al arrancar ("yo" en listar_tareas). */
+/** En stdio, el desarrollador del usuario se resuelve una vez, al arrancar ("yo" en buscar_tareas). */
 export const completarSesion: CompletarSesion = async (sesion, acceso, logger) => {
   if (sesion.codUsuario === null || sesion.codDesarrollador !== null) return sesion;
   const codDesarrollador = await acceso.codDesarrolladorDeUsuario(sesion.codUsuario).catch((error: unknown) => {

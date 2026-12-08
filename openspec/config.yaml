@@ -21,7 +21,7 @@ context: |
     un modo opcional `MCP_TRANSPORTE=http`: Streamable HTTP sin estado + inicio de sesión OAuth 2.1
     igual al del MCP de tickets v1 (`mcp-server/`), con tokens JWT compatibles entre los dos.
   - Nombres de tools en español, snake_case, forma verbo_sustantivo
-    (obtener_contexto_ticket, listar_tickets).
+    (obtener_contexto_ticket, buscar_tickets).
   - Logging estructurado con Pino hacia Seq. Tests con Vitest.
   - Repo independiente: NO forma parte del monorepo Nx `jkmate-mcp` ni del registry de
     `apps/mcp-gateway` (decisión del 2026-10-15).

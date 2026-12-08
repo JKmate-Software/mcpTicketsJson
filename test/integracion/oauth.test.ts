@@ -10,7 +10,7 @@ import { accesoDesdeEntorno, hayBase } from './base.js';
 /**
  * Login OAuth real contra la base de pruebas (SANTAROSA64_IA; nunca CREAR_JK3, que es producción):
  * PROC_GET_AUTH_CREDENCIAL, MCP_OAUTH_CREDENCIALES y MCP_OAUTH_TOKENS_REVOCADOS. No invoca tools de
- * tickets porque esa base no tiene los SP _AG.
+ * tickets porque esa base no tiene los SP de tickets (PROC_MCP_*).
  *
  * Variables (en .env, fuera de git): OAUTH_PRUEBA_APIKEY, OAUTH_PRUEBA_APISECRET y, opcional,
  * OAUTH_PRUEBA_TIPO (default alias/clave).
@@ -84,7 +84,7 @@ describe.skipIf(!hayCredencial)('OAuth contra la base de pruebas', { timeout: 60
     });
     expect(mcp.status).toBe(200);
     const tools = ((await mcp.json()) as { result: { tools: { name: string }[] } }).result.tools.map((t) => t.name);
-    expect(tools).toContain('listar_tickets');
+    expect(tools).toContain('buscar_tickets');
   });
 
   it.skipIf(SIN_CLAVE)('clave incorrecta → 401 invalid_client', async () => {

@@ -16,7 +16,7 @@ import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { cargarConfig, codUsuarioStdio } from '../src/config.js';
 import { abrirBase } from './agente/base.js';
-import { cargarCasos, CASOS_OBLIGATORIOS, type IdCaso } from './agente/casos.js';
+import { cargarCasos, CASOS_OBLIGATORIOS, esCasoManual, type IdCaso } from './agente/casos.js';
 import { conectarV1, conectarV2, type Conexion } from './agente/conexion.js';
 import { CARPETA_AGENTE, cargarListasTools, cargarPrecios, leerJson, precioDe, VERSIONES, type Version } from './agente/configuracion.js';
 import { simularGuion } from './agente/estimador.js';
@@ -71,7 +71,8 @@ async function principal() {
   const cargados = cargarEstimacion(await leerJson('estimacion.json'));
   const supuestos = args.razon ? { ...cargados, razonCaracteresPorToken: args.razon } : cargados;
   const precio = precioDe(cargarPrecios(await leerJson('precios.json')), MODELO);
-  const casos = args.casos ? conjunto.casos.filter((c) => args.casos!.includes(c.id)) : conjunto.casos;
+  // Los casos de la etapa 2 no tienen guion (guiones.json): el estimador solo simula los obligatorios.
+  const casos = (args.casos ? conjunto.casos.filter((c) => args.casos!.includes(c.id)) : conjunto.casos).filter((c) => !esCasoManual(c));
   const config = cargarConfig();
 
   const ahora = new Date();

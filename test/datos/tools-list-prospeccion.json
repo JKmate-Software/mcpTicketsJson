@@ -46,6 +46,10 @@
             "codigo": {
               "enum": [
                 "PARAMETRO_INVALIDO",
+                "NO_ENCONTRADO",
+                "SIN_ACCESO",
+                "SOLO_LECTURA",
+                "AMBIGUO",
                 "TICKET_NO_ENCONTRADO",
                 "NO_AUTORIZADO",
                 "BASE_NO_DISPONIBLE",
@@ -108,6 +112,10 @@
             "codigo": {
               "enum": [
                 "PARAMETRO_INVALIDO",
+                "NO_ENCONTRADO",
+                "SIN_ACCESO",
+                "SOLO_LECTURA",
+                "AMBIGUO",
                 "TICKET_NO_ENCONTRADO",
                 "NO_AUTORIZADO",
                 "BASE_NO_DISPONIBLE",
@@ -223,6 +231,10 @@
             "codigo": {
               "enum": [
                 "PARAMETRO_INVALIDO",
+                "NO_ENCONTRADO",
+                "SIN_ACCESO",
+                "SOLO_LECTURA",
+                "AMBIGUO",
                 "TICKET_NO_ENCONTRADO",
                 "NO_AUTORIZADO",
                 "BASE_NO_DISPONIBLE",
@@ -344,6 +356,10 @@
             "codigo": {
               "enum": [
                 "PARAMETRO_INVALIDO",
+                "NO_ENCONTRADO",
+                "SIN_ACCESO",
+                "SOLO_LECTURA",
+                "AMBIGUO",
                 "TICKET_NO_ENCONTRADO",
                 "NO_AUTORIZADO",
                 "BASE_NO_DISPONIBLE",
@@ -623,6 +639,10 @@
             "codigo": {
               "enum": [
                 "PARAMETRO_INVALIDO",
+                "NO_ENCONTRADO",
+                "SIN_ACCESO",
+                "SOLO_LECTURA",
+                "AMBIGUO",
                 "TICKET_NO_ENCONTRADO",
                 "NO_AUTORIZADO",
                 "BASE_NO_DISPONIBLE",
@@ -771,6 +791,10 @@
             "codigo": {
               "enum": [
                 "PARAMETRO_INVALIDO",
+                "NO_ENCONTRADO",
+                "SIN_ACCESO",
+                "SOLO_LECTURA",
+                "AMBIGUO",
                 "TICKET_NO_ENCONTRADO",
                 "NO_AUTORIZADO",
                 "BASE_NO_DISPONIBLE",
@@ -919,6 +943,10 @@
             "codigo": {
               "enum": [
                 "PARAMETRO_INVALIDO",
+                "NO_ENCONTRADO",
+                "SIN_ACCESO",
+                "SOLO_LECTURA",
+                "AMBIGUO",
                 "TICKET_NO_ENCONTRADO",
                 "NO_AUTORIZADO",
                 "BASE_NO_DISPONIBLE",
@@ -1095,6 +1123,10 @@
             "codigo": {
               "enum": [
                 "PARAMETRO_INVALIDO",
+                "NO_ENCONTRADO",
+                "SIN_ACCESO",
+                "SOLO_LECTURA",
+                "AMBIGUO",
                 "TICKET_NO_ENCONTRADO",
                 "NO_AUTORIZADO",
                 "BASE_NO_DISPONIBLE",
@@ -1311,6 +1343,10 @@
             "codigo": {
               "enum": [
                 "PARAMETRO_INVALIDO",
+                "NO_ENCONTRADO",
+                "SIN_ACCESO",
+                "SOLO_LECTURA",
+                "AMBIGUO",
                 "TICKET_NO_ENCONTRADO",
                 "NO_AUTORIZADO",
                 "BASE_NO_DISPONIBLE",
@@ -1447,6 +1483,10 @@
             "codigo": {
               "enum": [
                 "PARAMETRO_INVALIDO",
+                "NO_ENCONTRADO",
+                "SIN_ACCESO",
+                "SOLO_LECTURA",
+                "AMBIGUO",
                 "TICKET_NO_ENCONTRADO",
                 "NO_AUTORIZADO",
                 "BASE_NO_DISPONIBLE",
@@ -1662,6 +1702,10 @@
             "codigo": {
               "enum": [
                 "PARAMETRO_INVALIDO",
+                "NO_ENCONTRADO",
+                "SIN_ACCESO",
+                "SOLO_LECTURA",
+                "AMBIGUO",
                 "TICKET_NO_ENCONTRADO",
                 "NO_AUTORIZADO",
                 "BASE_NO_DISPONIBLE",
